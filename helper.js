@@ -52,7 +52,21 @@
   if (!cfg.tpl) { cfg.tpl = {}; }
   var empNm = String(window.param_sel_emp_nm || '').trim();
   if (empNm && (!cfg.tManual || !String(cfg.teacher || '').trim())) { cfg.teacher = empNm; cfg.tManual = false; save('cfg', cfg); }
-  function tpl(k) { return cfg.tpl[k] || DEF[k]; }
+  var acct = (MODE === 'imst' && window.param_sel_emp_seq) ? 'e' + window.param_sel_emp_seq : (cfg.lastAcct || '');
+  if (acct && MODE === 'imst') { cfg.acctNm = cfg.acctNm || {}; cfg.acctNm[acct] = empNm; cfg.lastAcct = acct; save('cfg', cfg); }
+  function myTpl() {
+    if (!acct) { return cfg.tpl; }
+    cfg.tplBy = cfg.tplBy || {};
+    if (!cfg.tplBy[acct]) { cfg.tplBy[acct] = Object.keys(cfg.tplBy).length ? {} : (cfg.tpl || {}); save('cfg', cfg); }
+    return cfg.tplBy[acct];
+  }
+  function setAcct(id, nm) {
+    if (!id || id === acct) { return; }
+    acct = id; cfg.lastAcct = id; cfg.acctNm = cfg.acctNm || {}; if (nm) { cfg.acctNm[id] = nm; }
+    myTpl(); save('cfg', cfg);
+    if (typeof refresh === 'function' && $('tbody')) { if (rightMode === 'tpl') { $('tplBtn').onclick(); } else { refresh(); } }
+  }
+  function tpl(k) { return myTpl()[k] || DEF[k]; }
 
   var rows = [];
   var setKey = '', dayKey = '', sets = {}, day = { rows: {}, noHw: false };
@@ -161,7 +175,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.05k</span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.05l</span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -258,7 +272,7 @@
     list.forEach(function (cs) {
       Ext.Ajax.request({ url: '/acv001/acv001/selectClsStudent', method: 'POST', params: { deptSeq: dept, clsSeq: cs, baseDt: ymd, gtStatsType: '1K1005' },
         success: function (res) {
-          try { (JSON.parse(res.responseText).data || []).forEach(function (x) { if (x.userSeq && x.gtAttendType) { map[String(x.userSeq)] = x.gtAttendType; } }); okN++; } catch (e) {}
+          try { (JSON.parse(res.responseText).data || []).forEach(function (x) { if (x.userSeq && x.gtAttendType) { map[String(x.userSeq)] = x.gtAttendType; } if (x.loginUserSeq) { setAcct('u' + x.loginUserSeq, x.loginUserNm); } }); okN++; } catch (e) {}
           done();
         },
         failure: done });
@@ -338,7 +352,6 @@
     imported[curCls] = true;
     if (d.cfg) {
       if (d.cfg.teacher) { cfg.teacher = d.cfg.teacher; cfg.tManual = !!d.cfg.tManual; }
-      if (d.cfg.tpl) { cfg.tpl = d.cfg.tpl; }
       save('cfg', cfg); $('teacher').value = cfg.teacher || '';
     }
     if (d.sets) { sets = d.sets; saveSets(); }
@@ -825,14 +838,16 @@
   $('tplBtn').onclick = function () {
     if (sending) { return; }
     rightMode = 'tpl';
-    $('pv').innerHTML = '<div style="white-space:normal"><div class="muted" style="margin-bottom:6px">① 선생님 · ⓐ 날짜 · ② 이름 · ③⑦ 시험 이름 · ④⑧ 점수 · ⑤⑨ 평균 · ⑥⑩ 만점 · ⑪ 미통과 시험 · ⑫ 미완료과제 · ⑬ 과제등급</div>' +
+    var who = acct ? ((cfg.acctNm || {})[acct] || cfg.teacher || '') : '';
+    $('pv').innerHTML = '<div style="white-space:normal"><div style="background:#eef5ff;border:1px solid #c9dcf5;border-radius:4px;padding:5px 8px;margin-bottom:6px">' + (acct ? '이 문구는 <b>' + esc(who || '지금 로그인한') + '</b> 계정에만 저장됩니다. 다른 선생님 계정에는 영향이 없습니다.' : '로그인 계정을 아직 확인하지 못해 이 컴퓨터 공용 문구로 저장됩니다.') + '</div><div class="muted" style="margin-bottom:6px">① 선생님 · ⓐ 날짜 · ② 이름 · ③⑦ 시험 이름 · ④⑧ 점수 · ⑤⑨ 평균 · ⑥⑩ 만점 · ⑪ 미통과 시험 · ⑫ 미완료과제 · ⑬ 과제등급</div>' +
       Object.keys(DEF).map(function (k) { return '<div style="margin-bottom:8px"><b>' + TPL_LABEL[k] + '</b><textarea data-t="' + k + '" style="width:100%;height:110px;box-sizing:border-box;font-size:12px;line-height:1.4">' + esc(tpl(k)) + '</textarea></div>'; }).join('') +
       '<div style="display:flex;gap:6px"><button class="pri" data-k="tplSave">저장</button><button data-k="tplReset">기본 문구로 되돌리기</button><button data-k="tplClose">닫기</button></div></div>';
     $('tplSave').onclick = function () {
-      box.querySelectorAll('[data-t]').forEach(function (t) { var k = t.getAttribute('data-t'); var v = t.value.replace(/\r\n?/g, '\n'); if (v === DEF[k]) { delete cfg.tpl[k]; } else { cfg.tpl[k] = v; } });
+      var mt = myTpl();
+      box.querySelectorAll('[data-t]').forEach(function (t) { var k = t.getAttribute('data-t'); var v = t.value.replace(/\r\n?/g, '\n'); if (v === DEF[k]) { delete mt[k]; } else { mt[k] = v; } });
       save('cfg', cfg); showOne(); refresh();
     };
-    $('tplReset').onclick = function () { if (confirm('문구를 모두 기본값으로 되돌릴까요?')) { cfg.tpl = {}; save('cfg', cfg); $('tplBtn').onclick(); } };
+    $('tplReset').onclick = function () { if (confirm('내 문구를 모두 기본값으로 되돌릴까요?')) { var mt = myTpl(); Object.keys(mt).forEach(function (k) { delete mt[k]; }); save('cfg', cfg); $('tplBtn').onclick(); } };
     $('tplClose').onclick = function () { showOne(); };
   };
 
