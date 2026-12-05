@@ -161,7 +161,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.05j</span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.05k</span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -174,7 +174,7 @@
         '<div class="sec"><div class="tg">' +
           '<span>시험1</span><input type="text" data-s="t1" placeholder="시험 이름 (예: Lesson 5)"><span>만점</span><input type="text" data-s="m1"><span>재시험 ≤</span><input type="text" data-s="r1">' +
           '<span>시험2</span><input type="text" data-s="t2" placeholder="없으면 비워 두세요"><span>만점</span><input type="text" data-s="m2"><span>재시험 ≤</span><input type="text" data-s="r2">' +
-        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(올림) 미만</b>으로 자동 계산되고(10점→8점 이하, 22점→19점 이하), 직접 고칠 수도 있습니다. 시험 설정은 반마다 기억해서 다음 시간에도 그대로 씁니다.</div></div>' +
+        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(올림) 미만</b>으로 자동 계산되고(10점→8점 이하, 22점→19점 이하), 직접 고칠 수도 있습니다. 시험1 설정은 반마다 기억해서 다음 시간에도 그대로 쓰고, 시험2 설정과 학생별 과제·점수는 날이 바뀌면 비워집니다.</div></div>' +
         '<div class="tw"><table><thead><tr><th style="width:26px"><input type="checkbox" data-k="selAll" title="전체 선택"></th><th style="width:70px">이름</th><th style="width:44px">과제</th><th>미완료과제</th><th style="width:56px">시험1</th><th style="width:56px">시험2</th><th style="width:96px">상태</th></tr></thead><tbody data-k="tbody"></tbody></table>' +
         '<div data-k="empty" class="muted" style="padding:20px;text-align:center"></div></div>' +
       '</div>' +
@@ -299,6 +299,10 @@
     dayKey = clsVal ? 'day:' + TODAY + ':' + clsVal : '';
     if (clsVal && setKey) { var cm = load('clsmap', {}); if (cm[clsVal] !== setKey) { cm[clsVal] = setKey; save('clsmap', cm); } }
     sets = setKey ? load(setKey, {}) : {};
+    if (setKey && sets.day !== TODAY) {
+      if (sets.day) { delete sets.t2; delete sets.m2; delete sets.r2; }
+      sets.day = TODAY; saveSets();
+    }
     if (isEmpty(sets.r1) && !isEmpty(sets.m1)) { sets.r1 = autoRetest(sets.m1); }
     if (isEmpty(sets.r2) && !isEmpty(sets.m2)) { sets.r2 = autoRetest(sets.m2); }
     day = dayKey ? load(dayKey, { rows: {}, noHw: false, noTest: false }) : { rows: {}, noHw: false, noTest: false };
