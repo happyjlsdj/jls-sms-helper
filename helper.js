@@ -189,13 +189,13 @@
     '#__jsh .tg{display:grid;grid-template-columns:auto 1fr auto 60px auto 60px;gap:4px 6px;align-items:center}' +
     '#__jsh.ns{width:min(1320px,98vw);height:min(90vh,880px)}#__jsh.ns .jb{flex-direction:column}#__jsh.ns .jl{flex:1.8;border-right:0;border-bottom:3px solid #eee}#__jsh.ns .jr{flex:1;min-height:170px}#__jsh.ns textarea[data-k=edit]{min-height:130px!important}' +
     '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.3);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#fff;color:#e8616b;font-weight:bold}' +
-    '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:50px;text-align:center;padding:2px}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
+    '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:50px;text-align:center;padding:2px}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt tr.f td.u{box-shadow:inset 3px 0 #5b6abf}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
     '#__jsh .chip{display:inline-block;padding:0 10px;border:1px solid #ccc;border-radius:10px;cursor:pointer;margin-right:3px}#__jsh .chip.on{background:#e8616b;color:#fff;border-color:#e8616b}';
   var styleEl = document.createElement('style'); styleEl.textContent = css; document.head.appendChild(styleEl);
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06c</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06d</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -1020,9 +1020,9 @@
     tb.innerHTML = nrows.map(function (r, i) {
       var us = r.units.filter(function (u) { return !nsUnit || u === nsUnit; }), n = Math.max(us.length, 1);
       var bg = r.pub ? PUBC[pubs.indexOf(r.pub) % PUBC.length] : '#fff';
-      var sel = '<div style="white-space:nowrap">' + (r.school ? esc(schLabel(r.school)) : '<span class="muted">학교 정보 없음</span>') + '</div>';
-      var head = '<td rowspan="' + n + '"><input type="checkbox" data-c="sel"></td><td rowspan="' + n + '" style="white-space:nowrap">' + esc(r.name) + '</td>' +
-        '<td rowspan="' + n + '" style="background:' + bg + '">' + sel + '<div class="pb">' + (r.pub ? esc(r.pub) + (r.range ? '<br>' + esc(r.range) : '') :(r.school ? '<span style="color:#d33">학교표에 없음</span>' : '')) + '</div></td>' +
+      var sel = '<div style="white-space:nowrap">' + (r.school ? esc(schLabel(r.school)) + (r.pub ? '(' + esc(r.pub.replace(/[()\s]/g, '')) + ')' : '') : '<span class="muted">학교 정보 없음</span>') + '</div>';
+      var head = '<td rowspan="' + n + '" class="cb"><input type="checkbox" data-c="sel"></td><td rowspan="' + n + '" class="nm" style="white-space:nowrap">' + esc(r.name) + '</td>' +
+        '<td rowspan="' + n + '" style="background:' + bg + ';text-align:center">' + sel + '<div class="pb">' + (r.pub ? esc(r.range) : (r.school ? '<span style="color:#d33">학교표에 없음</span>' : '')) + '</div></td>' +
         '<td rowspan="' + n + '"><input type="text" data-c="grade" maxlength="1" style="min-width:34px;text-align:center" value="' + esc(r.grade) + '"></td>' +
         '<td rowspan="' + n + '"><input type="text" data-c="undone" value="' + esc(r.undone) + '" placeholder="예: 백발풀이"></td>';
       var tail = '<td rowspan="' + n + '" class="st" data-c="st"></td>';
