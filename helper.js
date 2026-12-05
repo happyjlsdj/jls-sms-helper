@@ -189,13 +189,13 @@
     '#__jsh .tg{display:grid;grid-template-columns:auto 1fr auto 60px auto 60px;gap:4px 6px;align-items:center}' +
     '#__jsh.ns{width:min(1320px,98vw);height:min(90vh,880px)}#__jsh.ns .jb{flex-direction:column}#__jsh.ns .jl{flex:1.8;border-right:0;border-bottom:3px solid #eee}#__jsh.ns .jr{flex:1;min-height:170px}#__jsh.ns textarea[data-k=edit]{min-height:130px!important}' +
     '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.3);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#fff;color:#e8616b;font-weight:bold}' +
-    '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:50px;text-align:center;padding:2px}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
+    '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:62px;text-align:center;padding:2px 20px 2px 4px}#__jsh .nt input.sc::placeholder{color:#c8c8c8;opacity:1}#__jsh .nt .scw{position:relative;display:inline-block}#__jsh .nt .mx{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;color:#b5b5b5;font-style:normal;pointer-events:none}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
     '#__jsh .chip{display:inline-block;padding:0 10px;border:1px solid #ccc;border-radius:10px;cursor:pointer;margin-right:3px}#__jsh .chip.on{background:#e8616b;color:#fff;border-color:#e8616b}';
   var styleEl = document.createElement('style'); styleEl.textContent = css; document.head.appendChild(styleEl);
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06f</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06g</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -1032,7 +1032,7 @@
       return us.map(function (u, j) {
         return '<tr data-i="' + i + '"' + (j === 0 ? ' class="top"' : '') + '>' + (j === 0 ? head : '') +
           '<td class="u">' + esc(u) + '<span class="ic" data-c="rmu" data-u="' + esc(u) + '" title="이 학생에서 ' + esc(u) + ' 빼기">×</span>' + (j === us.length - 1 ? '<span class="ad" data-c="addu" title="이 학생에게 단원 추가">＋</span>' : '') + '</td>' +
-          ITEMS.map(function (it) { return '<td style="text-align:center"><input type="text" class="sc" data-c="sc" data-u="' + esc(u) + '" data-it="' + it + '" value="' + esc(r.sc[u + '|' + it] || '') + '"></td>'; }).join('') +
+          ITEMS.map(function (it) { return '<td style="text-align:center"><span class="scw"><input type="text" class="sc" data-c="sc" data-u="' + esc(u) + '" data-it="' + it + '" value="' + esc(r.sc[u + '|' + it] || '') + '"><i class="mx"></i></span></td>'; }).join('') +
           (j === 0 ? tail : '') + '</tr>';
       }).join('');
     }).join('');
@@ -1058,6 +1058,8 @@
       tb.querySelectorAll('tr[data-i="' + i + '"] input.sc').forEach(function (inp) {
         var u = inp.getAttribute('data-u'), it = inp.getAttribute('data-it'), mx = maxOf(r, u, it), p = parseScore(r.sc[u + '|' + it], mx);
         inp.placeholder = mx ? '/' + mx : '—';
+        var v = String(r.sc[u + '|' + it] || '');
+        inp.nextSibling.textContent = mx && v && v.indexOf('/') < 0 ? '/' + mx : '';
         inp.classList.toggle('bad', !!p.bad); inp.classList.toggle('fl', !!p.fail);
         inp.title = p.bad ? p.bad : (p.fail ? '재시험 (' + p.lim + '점 이하)' : (mx ? '만점 ' + mx + '점 · 다르면 20/25처럼 쓰세요' : '만점표에 없음 · 20/25처럼 점수/만점으로 쓰세요'));
         inp.disabled = !!nday.noTest;
