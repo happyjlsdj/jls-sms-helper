@@ -195,7 +195,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06a</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -903,7 +903,7 @@
     return m && m[it] !== undefined ? m[it] : '';
   }
   function nsAssign(r) {
-    r.school = r.schSel || schMap[r.key] || r.sch0 || '';
+    r.school = schMap[r.key] || r.sch0 || '';
     var si = schInfo(r);
     r.known = !!si; r.pub = si ? si.p : ''; r.range = si ? si.r : ''; r.gNo = si ? si.g : clsGrade(r.clsNm);
     r.autoUnits = parseRange(r.range || nsSet.defRange);
@@ -1018,15 +1018,10 @@
     sheetNote();
     if (!nrows.length) { tb.innerHTML = ''; $('nsEmpty').style.display = 'block'; $('nsEmpty').innerHTML = emptyText(); return; }
     $('nsEmpty').style.display = 'none';
-    var schools = [];
-    (sheet.sc || []).forEach(function (x) { if (schools.indexOf(x.s) < 0) { schools.push(x.s); } });
     tb.innerHTML = nrows.map(function (r, i) {
       var us = r.units.filter(function (u) { return !nsUnit || u === nsUnit; }), n = Math.max(us.length, 1);
       var bg = r.pub ? PUBC[pubs.indexOf(r.pub) % PUBC.length] : '#fff';
-      var opts = schools.slice();
-      if (r.school && !schInfo(r) && opts.indexOf(r.school) < 0) { opts.unshift(r.school); }
-      var cur = schInfo(r) ? schInfo(r).s : r.school;
-      var sel = '<select data-c="sch" title="' + esc(r.sch0 ? 'iMS 학교: ' + r.sch0 : '학교를 고르세요') + '"><option value="">학교 선택</option>' + opts.map(function (s) { return '<option value="' + esc(s) + '"' + (s === cur ? ' selected' : '') + '>' + esc(schLabel(s)) + '</option>'; }).join('') + '</select>';
+      var sel = '<div style="white-space:nowrap">' + (r.school ? esc(schLabel(r.school)) : '<span class="muted">학교 정보 없음</span>') + '</div>';
       var head = '<td rowspan="' + n + '"><input type="checkbox" data-c="sel"></td><td rowspan="' + n + '" style="white-space:nowrap">' + esc(r.name) + '</td>' +
         '<td rowspan="' + n + '" style="background:' + bg + '">' + sel + '<div class="pb">' + (r.pub ? esc(r.pub) + (r.range ? ' · ' + esc(r.range) : '') : (r.school ? '<span style="color:#d33">학교표에 없음</span>' : '')) + '</div></td>' +
         '<td rowspan="' + n + '"><input type="text" data-c="grade" maxlength="1" style="min-width:34px;text-align:center" value="' + esc(r.grade) + '"></td>' +
