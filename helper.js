@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06i';
+  var VER = 'v12.06j';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -89,7 +89,7 @@
   function tpl(k) { return myTpl()[k] || DEF[k]; }
 
   var rows = [], grows = [], nrows = [];
-  var nsMode = false, nsKey = '', nsSetKey = '', nsSet = {}, nday = { rows: {} }, schMap = {}, nsUnit = '', nsUnitSet = false, nsCls = null, sheetErr = '', mjIdx = {};
+  var nsMode = false, nsKey = '', nsSetKey = '', nsSet = {}, nday = { rows: {} }, schMap = {}, undoSnap = null, nsUnit = '', nsUnitSet = false, nsCls = null, sheetErr = '', mjIdx = {};
   var sheet = nsLoad('sheet', {}), nsTplAll = nsLoad('tpl', {});
   var setKey = '', dayKey = '', sets = {}, day = { rows: {}, noHw: false };
   var focusIdx = -1;
@@ -210,6 +210,7 @@
           '<label>날짜 <input type="date" data-k="msgDate" value="' + TODAY + '" style="font:inherit;padding:2px 4px"></label>' +
           '<span data-k="genChk" style="display:inline-flex;flex-direction:column;line-height:1.5"><label><input type="checkbox" data-k="noHw"> 숙제없음</label><label><input type="checkbox" data-k="noTest"> 시험없음</label></span>' +
           '<span data-k="nsChk" style="display:none;flex-direction:column;line-height:1.5"><label><input type="checkbox" data-k="nsNoHw"> 숙제없음</label><label><input type="checkbox" data-k="nsNoTest"> 시험없음</label></span>' +
+          '<span style="flex:1"></span><button data-k="undoBtn" style="display:none" title="리셋하기 전 입력으로 되돌립니다">↶ 되돌리기</button><button data-k="resetBtn" title="지금 보이는 반·날짜의 학생 입력(과제·미완료과제·점수·직접 고친 문자)을 모두 지웁니다">↺ 리셋</button>' +
           '<span class="muted" data-k="genHelp" style="flex-basis:100%">과제칸을 비우면 미완료과제 수로 자동 등급 → 0개 A · 1개 B · 2개 C · 3개 D. 미완료과제는 쉼표로 구분, 과제칸에 직접 쓰면 그 값을 씁니다.</span>' +
           '<span class="muted" data-k="nsHelp" style="flex-basis:100%;display:none">점수 칸의 회색 글자(/30)가 만점표의 만점입니다. 실제 만점이 다르거나 만점표가 비어 있으면 <b>20/25</b>처럼 점수/만점으로 쓰세요. 만점의 90%(올림) 미만은 빨간색(재시험)입니다. 과제칸을 비우면 미완료과제 수로 자동 등급.</span>' +
         '</div>' +
@@ -535,6 +536,8 @@
       $('send').title = '이 반의 iMS 문자 보내기 화면을 엽니다. 거기서 문자도우미를 누르면 여기서 입력한 내용이 그대로 넘어갑니다.';
     }
     $('info').textContent = info;
+    var us = undoSnap;
+    $('undoBtn').style.display = us && us.ns === nsMode && us.key === (nsMode ? nsKey : dayKey) ? '' : 'none';
     if (keepPane) { return; }
     if (rightMode === 'one') { showOne(); } else if (rightMode === 'all') { showAll(); }
   }
@@ -1168,6 +1171,32 @@
     rows.forEach(function (r) { if (r.msg || r.abs) { r.sel = on ? (r.status === '완료' || r.abs ? r.sel : true) : false; } });
     saveNs(); refresh();
   });
+  $('resetBtn').onclick = function () {
+    if (sending || !rows.length) { return; }
+    if (!confirm(msgDate + ' ' + ($('cls').textContent.replace(/^·\s*/, '') || '') + ' ' + (nsMode ? '내신' : '일반') + ' 탭의 학생 입력(과제·미완료과제·점수·직접 고친 문자)을 모두 지울까요?\n\n시험 설정, 발송 기록, ✔ 보냄 표시, 다른 탭의 입력은 그대로입니다.')) { return; }
+    var d0 = nsMode ? nday : day, snap = { ns: nsMode, key: nsMode ? nsKey : dayKey, noHw: !!d0.noHw, noTest: !!d0.noTest, rows: {} };
+    rows.forEach(function (r) { snap.rows[r.key] = JSON.parse(JSON.stringify({ grade: r.grade, undone: r.undone, custom: r.custom, sel: r.sel, sc: r.sc, extra: r.extra, hide: r.hide, s1: r.s1, s2: r.s2 })); });
+    undoSnap = snap;
+    rows.forEach(function (r) {
+      r.grade = ''; r.undone = ''; r.custom = ''; if (r.status !== '완료') { r.sel = undefined; }
+      if (nsMode) { r.sc = {}; r.extra = []; r.hide = []; nsAssign(r); } else { r.s1 = ''; r.s2 = ''; }
+    });
+    if (nsMode) { nday.noHw = false; nday.noTest = false; $('nsNoHw').checked = false; $('nsNoTest').checked = false; saveNs(); }
+    else { day.noHw = false; day.noTest = false; $('noHw').checked = false; $('noTest').checked = false; box.querySelectorAll('[data-s]').forEach(function (inp) { inp.disabled = false; }); saveGen(); }
+    rightMode = 'one'; renderTable(); refresh();
+  };
+  $('undoBtn').onclick = function () {
+    var s = undoSnap;
+    if (sending || !s || s.ns !== nsMode || s.key !== (nsMode ? nsKey : dayKey)) { return; }
+    rows.forEach(function (r) {
+      var o = s.rows[r.key]; if (!o) { return; }
+      r.grade = o.grade || ''; r.undone = o.undone || ''; r.custom = o.custom || ''; if (r.status !== '완료') { r.sel = o.sel; }
+      if (nsMode) { r.sc = o.sc || {}; r.extra = o.extra || []; r.hide = o.hide || []; nsAssign(r); } else { r.s1 = o.s1 || ''; r.s2 = o.s2 || ''; }
+    });
+    if (nsMode) { nday.noHw = s.noHw; nday.noTest = s.noTest; $('nsNoHw').checked = s.noHw; $('nsNoTest').checked = s.noTest; saveNs(); }
+    else { day.noHw = s.noHw; day.noTest = s.noTest; $('noHw').checked = s.noHw; $('noTest').checked = s.noTest; box.querySelectorAll('[data-s]').forEach(function (inp) { inp.disabled = s.noTest; }); saveGen(); }
+    undoSnap = null; renderTable(); refresh();
+  };
   $('tabG').onclick = function () { setTab(false); };
   $('tabN').onclick = function () { setTab(true); };
 
