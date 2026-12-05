@@ -195,7 +195,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06b</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06c</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -211,7 +211,7 @@
         '<div class="sec"><div class="tg">' +
           '<span>시험1</span><input type="text" data-s="t1" placeholder="시험 이름 (예: Lesson 5)"><span>만점</span><input type="text" data-s="m1"><span>재시험 ≤</span><input type="text" data-s="r1">' +
           '<span>시험2</span><input type="text" data-s="t2" placeholder="없으면 비워 두세요"><span>만점</span><input type="text" data-s="m2"><span>재시험 ≤</span><input type="text" data-s="r2">' +
-        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(올림) 미만</b>으로 자동 계산되고(10점→8점 이하, 22점→19점 이하), 직접 고칠 수도 있습니다. 시험1 설정은 반마다 기억해서 다음 시간에도 그대로 쓰고, 시험2 설정과 학생별 과제·점수는 날이 바뀌면 비워집니다.</div></div>' +
+        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(올림) 미만</b>으로 자동 계산되고(10점→8점 이하, 22점→19점 이하), 직접 고칠 수도 있습니다. 시험1 설정은 반마다 기억해서 다음 시간에도 그대로 쓰고, 시험2 설정은 날이 바뀌면 비워지고, 학생별 과제·점수는 날짜마다 따로 저장됩니다.</div></div>' +
         '<div class="tw"><table><thead><tr><th style="width:26px"><input type="checkbox" data-k="selAll" title="전체 선택"></th><th style="width:70px">이름</th><th style="width:44px">과제</th><th>미완료과제</th><th style="width:56px">시험1</th><th style="width:56px">시험2</th><th style="width:96px">상태</th></tr></thead><tbody data-k="tbody"></tbody></table>' +
         '<div data-k="empty" class="muted" style="padding:20px;text-align:center"></div></div>' +
         '</div>' +
@@ -274,7 +274,7 @@
   function imstClass() { return window.param_sel_cls_seq ? String(window.param_sel_cls_seq) : ''; }
   function imstStudents(cls) {
     try {
-      var r = JSON.parse(common_ajax.inter('/service/class/attend/info', 'json', false, 'POST', { clsSeq: cls, baseDt: TODAY, liveClassYn: '0' }));
+      var r = JSON.parse(common_ajax.inter('/service/class/attend/info', 'json', false, 'POST', { clsSeq: cls, baseDt: msgDate, liveClassYn: '0' }));
       if (!r.header || !r.header.isSuccessful) { loadFail = true; return []; }
       var a = JSON.parse(r.data)[0].attendlist || [];
       return a.map(function (x) { return { key: String(x.userSeq || x.userNm), name: (x.userNm || '').trim(), rec: null, clsNm: x.clsNm || '', abs: x.gtAttendType === 'CLB001', school: String(x.schoolNm || x.schNm || x.userSchoolNm || '').trim() }; });
@@ -312,7 +312,7 @@
     });
   }
   function syncAbsent() {
-    if (MODE !== 'imst') { return; }
+    if (MODE !== 'imst' || msgDate !== TODAY) { return; }
     var changed = false;
     grows.concat(nrows).forEach(function (r) { var v = liveAbsent(r.key); if (v !== null && v !== r.abs) { r.abs = v; changed = true; } });
     if (changed) { saveGen(); saveNs(); refresh(); }
@@ -343,7 +343,9 @@
     $('cls').textContent = clsNames.length ? '· ' + clsNames.join(', ') : '';
     $('note').textContent = '';
     setKey = clsNames.length ? 'set:' + clsNames.map(function (n) { return n.replace(/\(\d+월\)/, '').trim(); }).join('+') : '';
-    dayKey = clsVal ? 'day:' + TODAY + ':' + clsVal : '';
+    if (!dateTouched) { msgDate = TODAY; }
+    dayKey = clsVal ? 'day:' + msgDate + ':' + clsVal : '';
+    if (MODE === 'imst' && clsVal) { save('cur:' + clsVal, msgDate); }
     if (clsVal && setKey) { var cm = load('clsmap', {}); if (cm[clsVal] !== setKey) { cm[clsVal] = setKey; save('clsmap', cm); } }
     sets = setKey ? load(setKey, {}) : {};
     if (setKey && sets.day !== TODAY) {
@@ -357,13 +359,12 @@
     $('noHw').checked = !!day.noHw;
     $('noTest').checked = !!day.noTest;
     box.querySelectorAll('[data-s]').forEach(function (inp) { inp.disabled = !!day.noTest; });
-    var savedDate = day.msgDate || TODAY;
-    if (!dateTouched) { msgDate = TODAY; }
+    var savedDate = day.msgDate || msgDate;
     $('msgDate').value = msgDate;
     $('msgDate').style.background = msgDate === TODAY ? '' : '#fff3cd';
     grows = studs.map(function (s) {
       var d = (day.rows || {})[s.key] || {};
-      var abs = MODE === 'imst' ? (liveAbsent(s.key) !== null ? liveAbsent(s.key) : !!s.abs) : !!d.abs;
+      var abs = MODE === 'imst' ? (msgDate === TODAY && liveAbsent(s.key) !== null ? liveAbsent(s.key) : !!s.abs) : !!d.abs;
       var st = d.st || {};
       if (!d.st && (d.status || d.sel === true || d.sel === false)) { st[savedDate] = { sel: d.sel, status: d.status, reason: d.reason }; }
       var c = st[msgDate] || {};
@@ -389,14 +390,12 @@
       if (d.cfg.teacher) { cfg.teacher = d.cfg.teacher; cfg.tManual = !!d.cfg.tManual; }
       save('cfg', cfg); $('teacher').value = cfg.teacher || '';
     }
+    var dt = (d.day && d.day.msgDate) || (d.nsDay && d.nsDay.msgDate) || '';
+    if (dt && dt !== msgDate) { saveGen(); saveNs(); msgDate = dt; dateTouched = dt !== TODAY; reload(); }
     if (d.sets) { sets = d.sets; saveSets(); }
     var n = 0;
     if (d.day) {
       day.noHw = !!d.day.noHw; day.noTest = !!d.day.noTest;
-      if (d.day.msgDate && d.day.msgDate !== msgDate) {
-        grows.concat(nrows).forEach(stashSt); msgDate = d.day.msgDate;
-        grows.concat(nrows).forEach(function (r) { var c = r.st[msgDate] || {}; r.sel = c.sel; r.status = c.status || ''; r.reason = c.reason || ''; });
-      }
       var src = d.day.rows || {}, byName = {};
       Object.keys(src).forEach(function (k) { var s = src[k]; if (s && s.name) { (byName[s.name] = byName[s.name] || []).push(s); } });
       grows.forEach(function (r) {
@@ -433,7 +432,7 @@
       if (ev.origin !== IMS) { return; }
       var d = ev.data || {};
       var cls = String(d.clsSeq || '');
-      var key = 'day:' + TODAY + ':' + cls;
+      var key = 'day:' + (d.type === 'jlsSmsReq' ? load('cur:' + cls, TODAY) : (d.msgDate || TODAY)) + ':' + cls;
       if (d.type === 'jlsSmsReq') {
         var sk = load('clsmap', {})[cls];
         var cf = load('cfg', null);
@@ -922,7 +921,7 @@
     if (nsMode) { renderNs(); refresh(); }
   }
   function loadNs(studs, clsVal) {
-    nsKey = clsVal ? 'day:' + TODAY + ':' + clsVal : '';
+    nsKey = clsVal ? 'day:' + msgDate + ':' + clsVal : '';
     nsSetKey = setKey;
     nsSet = nsSetKey ? nsLoad(nsSetKey, {}) : {};
     nday = nsKey ? nsLoad(nsKey, { rows: {} }) : { rows: {} };
@@ -1216,13 +1215,11 @@
   $('teacher').value = cfg.teacher || '';
   $('teacher').addEventListener('input', function () { cfg.teacher = $('teacher').value; cfg.tManual = !!cfg.teacher.trim(); save('cfg', cfg); refresh(); });
   $('msgDate').addEventListener('change', function () {
-    grows.concat(nrows).forEach(stashSt);
+    if (sending) { $('msgDate').value = msgDate; return; }
+    saveGen(); saveNs();
     msgDate = $('msgDate').value || TODAY; dateTouched = msgDate !== TODAY;
-    grows.concat(nrows).forEach(function (r) { var c = r.st[msgDate] || {}; r.sel = c.sel; r.status = c.status || ''; r.reason = c.reason || ''; });
-    if (!$('msgDate').value) { $('msgDate').value = TODAY; }
-    $('msgDate').style.background = msgDate === TODAY ? '' : '#fff3cd';
-    saveGen(); saveNs(); refresh();
-    if (MODE === 'ims' && curCls) { imsAttend(curCls); }
+    reload();
+    $('note').textContent = msgDate === TODAY ? '' : msgDate + ' 입력 화면';
   });
   $('noHw').addEventListener('change', function () { day.noHw = $('noHw').checked; saveDay(); refresh(); });
   $('noTest').addEventListener('change', function () {
