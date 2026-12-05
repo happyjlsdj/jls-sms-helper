@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06h';
+  var VER = 'v12.06i';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -89,7 +89,7 @@
   function tpl(k) { return myTpl()[k] || DEF[k]; }
 
   var rows = [], grows = [], nrows = [];
-  var nsMode = false, nsKey = '', nsSetKey = '', nsSet = {}, nday = { rows: {} }, schMap = {}, nsUnit = '', sheetErr = '', mjIdx = {};
+  var nsMode = false, nsKey = '', nsSetKey = '', nsSet = {}, nday = { rows: {} }, schMap = {}, nsUnit = '', nsUnitSet = false, nsCls = null, sheetErr = '', mjIdx = {};
   var sheet = nsLoad('sheet', {}), nsTplAll = nsLoad('tpl', {});
   var setKey = '', dayKey = '', sets = {}, day = { rows: {}, noHw: false };
   var focusIdx = -1;
@@ -928,6 +928,7 @@
     if (nsMode) { renderNs(); refresh(); }
   }
   function loadNs(studs, clsVal) {
+    if (clsVal !== nsCls) { nsCls = clsVal; nsUnitSet = false; }
     nsKey = clsVal ? 'day:' + msgDate + ':' + clsVal : '';
     nsSetKey = setKey;
     nsSet = nsSetKey ? nsLoad(nsSetKey, {}) : {};
@@ -1019,6 +1020,7 @@
     var tb = $('ntb'), all = {}, pubs = [];
     nrows.forEach(function (r) { r.units.forEach(function (u) { all[u] = 1; }); if (r.pub && pubs.indexOf(r.pub) < 0) { pubs.push(r.pub); } });
     var ul = Object.keys(all).sort(function (a, b) { return unitOrder(a) - unitOrder(b); });
+    if (!nsUnitSet) { nsUnit = ul[0] || ''; }
     if (nsUnit && !all[nsUnit]) { nsUnit = ''; }
     $('nsChips').innerHTML = '<span class="chip' + (nsUnit ? '' : ' on') + '" data-u="">전체</span>' + ul.map(function (u) { return '<span class="chip' + (u === nsUnit ? ' on' : '') + '" data-u="' + esc(u) + '">' + esc(u) + '</span>'; }).join('');
     sheetNote();
@@ -1137,7 +1139,7 @@
       var v = prompt(r.name + ' 학생에게 추가할 단원을 쓰세요 (예: 6과, SL, 5-6과)');
       if (!v) { return; }
       parseRange(v).forEach(function (u) { r.hide = r.hide.filter(function (x) { return x !== u; }); if (r.autoUnits.indexOf(u) < 0 && r.extra.indexOf(u) < 0) { r.extra.push(u); } });
-      nsUnit = ''; nsReassign(r); return;
+      nsUnit = ''; nsUnitSet = true; nsReassign(r); return;
     }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') { return; }
     focusIdx = +tr.getAttribute('data-i'); if (!sending) { rightMode = 'one'; } refresh();
@@ -1156,7 +1158,7 @@
     var nx = list[list.indexOf(e.target) + d];
     if (nx) { nx.focus(); nx.select && nx.select(); }
   });
-  $('nsChips').addEventListener('click', function (e) { var u = e.target.getAttribute('data-u'); if (u === null) { return; } nsUnit = u; renderNs(); refresh(); });
+  $('nsChips').addEventListener('click', function (e) { var u = e.target.getAttribute('data-u'); if (u === null) { return; } nsUnit = u; nsUnitSet = true; renderNs(); refresh(); });
   $('nsReload').onclick = function () { loadSheet(); };
   $('nsDefRange').addEventListener('change', function () { nsSet.defRange = $('nsDefRange').value.trim(); if (nsSetKey) { nsSave(nsSetKey, nsSet); } nrows.forEach(nsAssign); sortNs(); renderNs(); refresh(); });
   $('nsNoHw').addEventListener('change', function () { nday.noHw = $('nsNoHw').checked; saveNs(); refresh(); });
