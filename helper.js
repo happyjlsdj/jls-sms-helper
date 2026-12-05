@@ -195,7 +195,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06a</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06b</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -1023,7 +1023,7 @@
       var bg = r.pub ? PUBC[pubs.indexOf(r.pub) % PUBC.length] : '#fff';
       var sel = '<div style="white-space:nowrap">' + (r.school ? esc(schLabel(r.school)) : '<span class="muted">학교 정보 없음</span>') + '</div>';
       var head = '<td rowspan="' + n + '"><input type="checkbox" data-c="sel"></td><td rowspan="' + n + '" style="white-space:nowrap">' + esc(r.name) + '</td>' +
-        '<td rowspan="' + n + '" style="background:' + bg + '">' + sel + '<div class="pb">' + (r.pub ? esc(r.pub) + (r.range ? ' · ' + esc(r.range) : '') : (r.school ? '<span style="color:#d33">학교표에 없음</span>' : '')) + '</div></td>' +
+        '<td rowspan="' + n + '" style="background:' + bg + '">' + sel + '<div class="pb">' + (r.pub ? esc(r.pub) + (r.range ? '<br>' + esc(r.range) : '') :(r.school ? '<span style="color:#d33">학교표에 없음</span>' : '')) + '</div></td>' +
         '<td rowspan="' + n + '"><input type="text" data-c="grade" maxlength="1" style="min-width:34px;text-align:center" value="' + esc(r.grade) + '"></td>' +
         '<td rowspan="' + n + '"><input type="text" data-c="undone" value="' + esc(r.undone) + '" placeholder="예: 백발풀이"></td>';
       var tail = '<td rowspan="' + n + '" class="st" data-c="st"></td>';
