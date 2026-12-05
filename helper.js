@@ -7,7 +7,13 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  if (window.__smsHelper) { window.__smsHelper.show(); return; }
+  var VER = 'v12.06h';
+  if (window.__smsHelper) {
+    var old = window.__smsHelper;
+    if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
+    if (old.close) { old.close(); }
+    else { alert('도우미 새 버전(' + VER + ')이 있습니다. 열려 있는 도우미 창의 ✕를 눌러 닫은 뒤 북마크를 다시 눌러 주세요. (이번 한 번만)'); old.show(); return; }
+  }
   var IMS = 'https://ims.gojls.com', IMST = 'https://imst.gojls.com';
   var MODE = location.origin === IMS ? 'ims' : (location.origin === IMST ? 'imst' : '');
   if (!MODE) { alert('iMS Teacher(반출석 등) 또는 iMS 문자메시지 화면에서 실행해 주세요.'); return; }
@@ -195,7 +201,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">v12.06g</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">' + VER + '</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -426,9 +432,9 @@
   }
   if (MODE === 'ims') { window.addEventListener('message', onBridge); }
 
-  if (MODE === 'imst' && !window.__jlsSmsBridge) {
-    window.__jlsSmsBridge = true;
-    window.addEventListener('message', function (ev) {
+  if (MODE === 'imst' && window.__jlsSmsBridge !== true) {
+    if (typeof window.__jlsSmsBridge === 'function') { window.removeEventListener('message', window.__jlsSmsBridge); }
+    window.__jlsSmsBridge = function (ev) {
       if (ev.origin !== IMS) { return; }
       var d = ev.data || {};
       var cls = String(d.clsSeq || '');
@@ -453,7 +459,8 @@
         S1(key, dd);
         if (window.__smsHelper && window.__smsHelper.reload) { window.__smsHelper.reload(); }
       }
-    });
+    };
+    window.addEventListener('message', window.__jlsSmsBridge);
   }
 
   function openIms() {
@@ -1274,5 +1281,5 @@
   if (MODE === 'imst') { document.addEventListener('change', onAttendChange, true); }
   reload();
   if (cfg.tab === 'ns') { setTab(true); }
-  window.__smsHelper = { show: function () { box.classList.remove('min'); box.style.display = 'flex'; }, reload: reload };
+  window.__smsHelper = { ver: VER, show: function () { box.classList.remove('min'); box.style.display = 'flex'; }, reload: reload, busy: function () { return sending; }, close: function () { $('close').onclick(); } };
 })();
