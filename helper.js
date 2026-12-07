@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06k';
+  var VER = 'v12.06l';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -70,29 +70,38 @@
 
   var cfg = load('cfg', { teacher: '', tpl: {} });
   if (!cfg.tpl) { cfg.tpl = {}; }
+  if (!cfg.tBy) { cfg.tBy = {}; }
   var empNm = String(window.param_sel_emp_nm || '').trim();
-  if (empNm && (!cfg.tManual || !String(cfg.teacher || '').trim())) { cfg.teacher = empNm; cfg.tManual = false; save('cfg', cfg); }
   var acct = (MODE === 'imst' && window.param_sel_emp_seq) ? 'e' + window.param_sel_emp_seq : (cfg.lastAcct || '');
-  if (acct && MODE === 'imst') { cfg.acctNm = cfg.acctNm || {}; cfg.acctNm[acct] = empNm; cfg.lastAcct = acct; save('cfg', cfg); }
+  if (acct && MODE === 'imst') { cfg.acctNm = cfg.acctNm || {}; if (empNm) { cfg.acctNm[acct] = empNm; } cfg.lastAcct = acct; save('cfg', cfg); }
   function myTpl() {
     if (!acct) { return cfg.tpl; }
     cfg.tplBy = cfg.tplBy || {};
     if (!cfg.tplBy[acct]) { cfg.tplBy[acct] = Object.keys(cfg.tplBy).length ? {} : (cfg.tpl || {}); save('cfg', cfg); }
     return cfg.tplBy[acct];
   }
-  function fillTeacher(nm) {
-    nm = String(nm || '').trim();
-    if (!nm || cfg.teacher === nm || (cfg.tManual && String(cfg.teacher || '').trim())) { return; }
-    cfg.teacher = nm; cfg.tManual = false; save('cfg', cfg);
+  function applyTeacher(loginNm) {
+    var man = acct ? String(cfg.tBy[acct] || '').trim() : '';
+    var nm = man || String(loginNm || '').trim() || (acct ? String((cfg.acctNm || {})[acct] || '').trim() : '');
+    if (!nm || nm === cfg.teacher) { return; }
+    cfg.teacher = nm; save('cfg', cfg);
     var ti = box && box.querySelector ? box.querySelector('[data-k="teacher"]') : null;
-    if (ti && document.activeElement !== ti) { ti.value = nm; }
+    if (ti) { ti.value = nm; }
     if (typeof refresh === 'function' && ti) { try { refresh(); } catch (e) {} }
   }
+  applyTeacher(empNm);
+  function fillTeacher(nm) {
+    nm = String(nm || '').trim();
+    if (nm && acct) { cfg.acctNm = cfg.acctNm || {}; if (cfg.acctNm[acct] !== nm) { cfg.acctNm[acct] = nm; save('cfg', cfg); } }
+    applyTeacher(nm);
+  }
   function setAcct(id, nm) {
-    fillTeacher(nm);
-    if (!id || id === acct) { return; }
-    acct = id; cfg.lastAcct = id; cfg.acctNm = cfg.acctNm || {}; if (nm) { cfg.acctNm[id] = nm; }
+    if (!id) { return; }
+    if (nm) { cfg.acctNm = cfg.acctNm || {}; cfg.acctNm[id] = String(nm).trim(); }
+    if (id === acct) { applyTeacher(nm); return; }
+    acct = id; cfg.lastAcct = id;
     myTpl(); save('cfg', cfg);
+    applyTeacher(nm);
     if (typeof refresh === 'function' && $('tbody')) { if (rightMode === 'tpl') { $('tplBtn').onclick(); } else { refresh(); } }
   }
   function tpl(k) { return myTpl()[k] || DEF[k]; }
@@ -415,8 +424,10 @@
   function importData(d) {
     imported[curCls] = true;
     if (d.cfg) {
-      if (d.cfg.teacher) { cfg.teacher = d.cfg.teacher; cfg.tManual = !!d.cfg.tManual; }
-      save('cfg', cfg); $('teacher').value = cfg.teacher || '';
+      var dm = d.cfg.tBy && d.cfg.lastAcct ? String(d.cfg.tBy[d.cfg.lastAcct] || '').trim() : '';
+      if (acct) { if (dm) { cfg.tBy[acct] = dm; } }
+      else if (d.cfg.teacher) { cfg.teacher = d.cfg.teacher; }
+      save('cfg', cfg); applyTeacher(d.cfg.teacher); $('teacher').value = cfg.teacher || '';
     }
     var dt = (d.day && d.day.msgDate) || (d.nsDay && d.nsDay.msgDate) || '';
     if (dt && dt !== msgDate) { saveGen(); saveNs(); msgDate = dt; dateTouched = dt !== TODAY; reload(); }
@@ -1277,7 +1288,8 @@
     }
   });
   $('teacher').value = cfg.teacher || '';
-  $('teacher').addEventListener('input', function () { cfg.teacher = $('teacher').value; cfg.tManual = !!cfg.teacher.trim(); save('cfg', cfg); refresh(); });
+  $('teacher').addEventListener('input', function () { cfg.teacher = $('teacher').value; if (acct) { if (cfg.teacher.trim()) { cfg.tBy[acct] = cfg.teacher.trim(); } else { delete cfg.tBy[acct]; } } save('cfg', cfg); refresh(); });
+  $('teacher').addEventListener('blur', function () { if (!$('teacher').value.trim()) { applyTeacher(''); } });
   $('msgDate').addEventListener('change', function () {
     if (sending) { $('msgDate').value = msgDate; return; }
     saveGen(); saveNs();
