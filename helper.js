@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06l';
+  var VER = 'v12.06m';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -844,7 +844,13 @@
   function normSch(s) { return String(s || '').replace(/\s+/g, '').replace('중앙대학교사범대학부속', '중대부').replace('여자중', '여중').replace(/학교$/, ''); }
   function schLabel(s) { return String(s || '').replace(/\s+/g, '').replace('중앙대학교사범대학부속', '중대부').replace(/학교$/, ''); }
   function gradeNo(s) { var m = String(s || '').match(/([1-3])/); return m ? m[1] : ''; }
-  function clsGrade(nm) { var s = String(nm || ''), m = s.match(/중\s*등?\s*([1-3])/) || s.match(/([1-3])\s*학년/); return m ? m[1] : ''; }
+  function clsGrade(nm) {
+    var s = String(nm || ''), m = s.match(/중\s*등?\s*([1-3])/) || s.match(/([1-3])\s*학년/), g = m ? parseInt(m[1], 10) : 0;
+    if (/^\d{4}-12-/.test(String(msgDate || TODAY))) {
+      if (g) { g -= 1; } else if (/고\s*등?\s*1/.test(s)) { g = 3; }
+    }
+    return g >= 1 && g <= 3 ? String(g) : '';
+  }
   function normUnit(u) {
     u = String(u || '').trim();
     var m = u.match(/^(?:sl|special|스페셜)\D*(\d*)/i);
