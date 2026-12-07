@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06o';
+  var VER = 'v12.06p';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -37,7 +37,24 @@
   };
   var TPL_LABEL = { A: '과제(o), 시험(o)', B: '과제(o), 시험(x)', C: '과제(x), 시험(x)', D: '과제(x), 시험(o)', E: '단어시험없는날 - 과제(o)', F: '단어시험없는날 - 과제(x)', G: '숙제없는날 - 시험(o)', H: '숙제없는날 - 시험(x)' };
   var ITEMS = ['단어', '영영풀이', '예문', '문법', '대화문', '본문', '기타지문', '모어리딩', '직접입력'], ITEM_SH = ['단어', '영영', '예문', '문법', '대화문', '본문', '기타', '모어', '직접'];
-  var SHEET_ID = '1tgmZpIiFNYb7wfe5VtaXq-8xheOYqtJIbS-wgxV2oIo';
+  var SHEET_ID = '1tgmZpIiFNYb7wfe5VtaXq-8xheOYqtJIbS-wgxV2oIo', MJ_GID = '2093075466';
+  function isOff(v) { return /^[-–—]+$/.test(String(v === undefined || v === null ? '' : v).trim()); }
+  function csvTable(t) {
+    var rows = [], row = [], f = '', q = false, i, ch;
+    for (i = 0; i < t.length; i++) {
+      ch = t.charAt(i);
+      if (q) { if (ch === '"') { if (t.charAt(i + 1) === '"') { f += '"'; i++; } else { q = false; } } else { f += ch; } }
+      else if (ch === '"') { q = true; }
+      else if (ch === ',') { row.push(f); f = ''; }
+      else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+      else if (ch !== '\r') { f += ch; }
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    var h = -1;
+    rows.forEach(function (r, j) { if (h < 0) { var s = r.map(function (x) { return x.replace(/\s+/g, ''); }); if (s.indexOf('학년') >= 0 && s.indexOf('출판사') >= 0) { h = j; } } });
+    if (h < 0) { return null; }
+    return { cols: rows[h].map(function (l) { return { label: l }; }), rows: rows.slice(h + 1).map(function (r) { return { c: r.map(function (v) { return v === '' ? null : { v: v }; }) }; }) };
+  }
   var NSDEF = (function () {
     var L3 = '③ : [점수:④점]/[만점:⑤점]', HO = '[과제] : 오늘 모든 과제가 완벽하게 완료되어 과제점수 A++입니다.';
     var HX = '[과제] : 오늘 [㉛] 과제가 완료되지 않아 과제점수 ㉜입니다. 오늘 완료되지 않은 과제는 다음시간까지 완료해 오기로 했습니다. 내신기간에는 과제를 꼭 완료해야 개별오답 풀이가 차질 없이 진행됩니다. 효과적인 내신진행을 위해 과제를 꼭 완료할 수 있도록 지도하겠습니다. 가정에서도 과제에 좀 더 신경쓸 수 있도록 격려 말씀 부탁드립니다.';
@@ -217,7 +234,7 @@
     '#__jsh .tg{display:grid;grid-template-columns:auto 1fr auto 60px auto 60px;gap:4px 6px;align-items:center}' +
     '#__jsh.ns{width:min(1320px,98vw);height:min(90vh,880px)}#__jsh.ns .jb{flex-direction:column}#__jsh.ns .jl{flex:1.8;border-right:0;border-bottom:3px solid #eee}#__jsh.ns .jr{flex:1;min-height:170px}#__jsh.ns textarea[data-k=edit]{min-height:130px!important}' +
     '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.3);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#fff;color:#e8616b;font-weight:bold}' +
-    '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:62px;text-align:center;padding:2px 20px 2px 4px}#__jsh .nt input.sc::placeholder{color:#c8c8c8;opacity:1}#__jsh .nt .scw{position:relative;display:inline-block}#__jsh .nt .mx{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;color:#b5b5b5;font-style:normal;pointer-events:none}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
+    '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:62px;text-align:center;padding:2px 20px 2px 4px}#__jsh .nt input.sc::placeholder{color:#c8c8c8;opacity:1}#__jsh .nt input.sc.off{background:#dcdcdc;border-color:#d0d0d0;color:#999;cursor:not-allowed}#__jsh .nt .scw{position:relative;display:inline-block}#__jsh .nt .mx{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;color:#b5b5b5;font-style:normal;pointer-events:none}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
     '#__jsh .chip{display:inline-block;padding:0 10px;border:1px solid #ccc;border-radius:10px;cursor:pointer;margin-right:3px}#__jsh .chip.on{background:#e8616b;color:#fff;border-color:#e8616b}';
   var styleEl = document.createElement('style'); styleEl.textContent = css; document.head.appendChild(styleEl);
 
@@ -921,7 +938,14 @@
       }
       applySheet();
     };
-    gviz('만점표', 'A3:K', function (r) { got.mj = r && r.status === 'ok' && r.table ? parseMj(r.table) : null; fin(); });
+    var viaGviz = function () { gviz('만점표', 'A3:K', function (r) { got.mj = r && r.status === 'ok' && r.table ? parseMj(r.table) : null; fin(); }); };
+    if (!window.fetch) { viaGviz(); }
+    else {
+      fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=csv&gid=' + MJ_GID + '&t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) { throw 0; } return r.text(); })
+        .then(function (t) { var tb = csvTable(t); if (!tb) { throw 0; } var m = parseMj(tb); if (!m.length) { throw 0; } got.mj = m; fin(); })
+        .catch(viaGviz);
+    }
     gviz('학교표', 'A1:E', function (r) { got.sc = r && r.status === 'ok' && r.table ? parseSc(r.table) : null; fin(); });
   }
   var sheetTried = false;
@@ -1018,7 +1042,9 @@
     if (!nday.noTest) {
       r.units.forEach(function (u) {
         ITEMS.forEach(function (it) {
-          var p = parseScore(r.sc[u + '|' + it], maxOf(r, u, it));
+          var mo = maxOf(r, u, it);
+          if (isOff(mo)) { return; }
+          var p = parseScore(r.sc[u + '|' + it], mo);
           if (p.e) { return; }
           if (p.bad) { bad = bad || (u + ' ' + it + ': ' + p.bad); return; }
           var lb = it === '직접입력' && (nday.cname || '').trim() ? nday.cname.trim() : it;
@@ -1107,7 +1133,10 @@
       gi.disabled = !!nday.noHw; gi.placeholder = (!r.grade && !nday.noHw) ? autoGrade(r) : '';
       trs[0].querySelector('[data-c=undone]').disabled = !!nday.noHw;
       tb.querySelectorAll('tr[data-i="' + i + '"] input.sc').forEach(function (inp) {
-        var u = inp.getAttribute('data-u'), it = inp.getAttribute('data-it'), mx = maxOf(r, u, it), p = parseScore(r.sc[u + '|' + it], mx);
+        var u = inp.getAttribute('data-u'), it = inp.getAttribute('data-it'), mx = maxOf(r, u, it);
+        inp.classList.toggle('off', isOff(mx));
+        if (isOff(mx)) { inp.placeholder = ''; inp.nextSibling.textContent = ''; inp.classList.remove('bad', 'fl'); inp.title = '만점표에 -로 적혀 있어 시험이 없는 칸입니다'; inp.disabled = true; return; }
+        var p = parseScore(r.sc[u + '|' + it], mx);
         inp.placeholder = mx ? '/' + mx : '—';
         var v = String(r.sc[u + '|' + it] || '');
         inp.nextSibling.textContent = mx && v && v.indexOf('/') < 0 ? '/' + mx : '';
@@ -1197,7 +1226,9 @@
     if (!d) { return; }
     e.preventDefault();
     var list = Array.prototype.slice.call($('ntb').querySelectorAll(c === 'sc' ? 'input.sc[data-it="' + e.target.getAttribute('data-it') + '"]' : '[data-c=' + c + ']'));
-    var nx = list[list.indexOf(e.target) + d];
+    var ix = list.indexOf(e.target) + d;
+    while (list[ix] && list[ix].disabled) { ix += d; }
+    var nx = list[ix];
     if (nx) { nx.focus(); nx.select && nx.select(); }
   });
   $('nsChips').addEventListener('click', function (e) { var u = e.target.getAttribute('data-u'); if (u === null) { return; } nsUnit = u; nsUnitSet = true; renderNs(); refresh(); });
