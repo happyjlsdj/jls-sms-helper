@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06j';
+  var VER = 'v12.06k';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -36,7 +36,7 @@
     H: '[JLS_①] ⓐ ② 성취도 결과입니다.\n\n[③] : [점수: ④점]/[평균: ⑤점]/[만점: ⑥점]\n[⑦] : [점수: ⑧점]/[평균: ⑨점]/[만점: ⑩점]\n\n오늘 오답 설명까지 마무리 했습니다. 감사합니다:)'
   };
   var TPL_LABEL = { A: '과제(o), 시험(o)', B: '과제(o), 시험(x)', C: '과제(x), 시험(x)', D: '과제(x), 시험(o)', E: '단어시험없는날 - 과제(o)', F: '단어시험없는날 - 과제(x)', G: '숙제없는날 - 시험(o)', H: '숙제없는날 - 시험(x)' };
-  var ITEMS = ['단어', '영영풀이', '예문', '문법', '대화문', '본문', '기타지문', '모어리딩'], ITEM_SH = ['단어', '영영', '예문', '문법', '대화문', '본문', '기타', '모어'];
+  var ITEMS = ['단어', '영영풀이', '예문', '문법', '대화문', '본문', '기타지문', '모어리딩', '직접입력'], ITEM_SH = ['단어', '영영', '예문', '문법', '대화문', '본문', '기타', '모어', '직접'];
   var SHEET_ID = '1tgmZpIiFNYb7wfe5VtaXq-8xheOYqtJIbS-wgxV2oIo';
   var NSDEF = (function () {
     var L3 = '③ : [점수:④점]/[만점:⑤점]', HO = '[과제] : 오늘 모든 과제가 완벽하게 완료되어 과제점수 A++입니다.';
@@ -80,7 +80,16 @@
     if (!cfg.tplBy[acct]) { cfg.tplBy[acct] = Object.keys(cfg.tplBy).length ? {} : (cfg.tpl || {}); save('cfg', cfg); }
     return cfg.tplBy[acct];
   }
+  function fillTeacher(nm) {
+    nm = String(nm || '').trim();
+    if (!nm || cfg.teacher === nm || (cfg.tManual && String(cfg.teacher || '').trim())) { return; }
+    cfg.teacher = nm; cfg.tManual = false; save('cfg', cfg);
+    var ti = box && box.querySelector ? box.querySelector('[data-k="teacher"]') : null;
+    if (ti && document.activeElement !== ti) { ti.value = nm; }
+    if (typeof refresh === 'function' && ti) { try { refresh(); } catch (e) {} }
+  }
   function setAcct(id, nm) {
+    fillTeacher(nm);
     if (!id || id === acct) { return; }
     acct = id; cfg.lastAcct = id; cfg.acctNm = cfg.acctNm || {}; if (nm) { cfg.acctNm[id] = nm; }
     myTpl(); save('cfg', cfg);
@@ -114,6 +123,10 @@
   function delLine(t, start) { return t.split('\n').filter(function (l) { return l.indexOf(start) !== 0; }).join('\n'); }
   function rep(t, a, b) { return t.split(a).join(b === undefined || b === null ? '' : String(b)); }
   function autoRetest(max) {
+    if (isEmpty(max) || isNaN(parseFloat(max))) { return ''; }
+    return String(Math.floor(parseFloat(max) * 0.9 + 1e-9) - 1);
+  }
+  function oldRetest(max) {
     if (isEmpty(max) || isNaN(parseFloat(max))) { return ''; }
     return String(Math.ceil(parseFloat(max) * 0.9 - 1e-9) - 1);
   }
@@ -212,13 +225,13 @@
           '<span data-k="nsChk" style="display:none;flex-direction:column;line-height:1.5"><label><input type="checkbox" data-k="nsNoHw"> 숙제없음</label><label><input type="checkbox" data-k="nsNoTest"> 시험없음</label></span>' +
           '<span style="flex:1"></span><button data-k="undoBtn" style="display:none" title="리셋하기 전 입력으로 되돌립니다">↶ 되돌리기</button><button data-k="resetBtn" title="지금 보이는 반·날짜의 학생 입력(과제·미완료과제·점수·직접 고친 문자)을 모두 지웁니다">↺ 리셋</button>' +
           '<span class="muted" data-k="genHelp" style="flex-basis:100%">과제칸을 비우면 미완료과제 수로 자동 등급 → 0개 A · 1개 B · 2개 C · 3개 D. 미완료과제는 쉼표로 구분, 과제칸에 직접 쓰면 그 값을 씁니다.</span>' +
-          '<span class="muted" data-k="nsHelp" style="flex-basis:100%;display:none">점수 칸의 회색 글자(/30)가 만점표의 만점입니다. 실제 만점이 다르거나 만점표가 비어 있으면 <b>20/25</b>처럼 점수/만점으로 쓰세요. 만점의 90%(올림) 미만은 빨간색(재시험)입니다. 과제칸을 비우면 미완료과제 수로 자동 등급.</span>' +
+          '<span class="muted" data-k="nsHelp" style="flex-basis:100%;display:none">점수 칸의 회색 글자(/30)가 만점표의 만점입니다. 실제 만점이 다르거나 만점표가 비어 있으면 <b>20/25</b>처럼 점수/만점으로 쓰세요. 만점의 90%(소수점 버림) 미만은 빨간색(재시험)입니다. <b>직접</b> 칸은 제목을 바꿀 수 있고 18/20처럼 만점을 함께 씁니다. 과제칸을 비우면 미완료과제 수로 자동 등급.</span>' +
         '</div>' +
         '<div data-k="gen" style="flex:1;display:flex;flex-direction:column;min-height:0">' +
         '<div class="sec"><div class="tg">' +
           '<span>시험1</span><input type="text" data-s="t1" placeholder="시험 이름 (예: Lesson 5)"><span>만점</span><input type="text" data-s="m1"><span>재시험 ≤</span><input type="text" data-s="r1">' +
           '<span>시험2</span><input type="text" data-s="t2" placeholder="없으면 비워 두세요"><span>만점</span><input type="text" data-s="m2"><span>재시험 ≤</span><input type="text" data-s="r2">' +
-        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(올림) 미만</b>으로 자동 계산되고(10점→8점 이하, 22점→19점 이하), 직접 고칠 수도 있습니다. 시험1 설정은 반마다 기억해서 다음 시간에도 그대로 쓰고, 시험2 설정은 날이 바뀌면 비워지고, 학생별 과제·점수는 날짜마다 따로 저장됩니다.</div></div>' +
+        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(소수점 버림) 미만</b>으로 자동 계산되고(10점→8점 이하, 24점→20점 이하), 직접 고칠 수도 있습니다. 시험1 설정은 반마다 기억해서 다음 시간에도 그대로 쓰고, 시험2 설정은 날이 바뀌면 비워지고, 학생별 과제·점수는 날짜마다 따로 저장됩니다.</div></div>' +
         '<div class="tw"><table><thead><tr><th style="width:26px"><input type="checkbox" data-k="selAll" title="전체 선택"></th><th style="width:70px">이름</th><th style="width:44px">과제</th><th>미완료과제</th><th style="width:56px">시험1</th><th style="width:56px">시험2</th><th style="width:96px">상태</th></tr></thead><tbody data-k="tbody"></tbody></table>' +
         '<div data-k="empty" class="muted" style="padding:20px;text-align:center"></div></div>' +
         '</div>' +
@@ -227,7 +240,7 @@
           '<label title="학교를 모르거나 학교표에 없는 학생에게 쓰는 시험범위">학교표에 없는 학생 범위 <input type="text" data-k="nsDefRange" style="width:90px" placeholder="예: 7-8과"></label><button data-k="nsReload">↻ 만점표 다시 읽기</button></div>' +
           '<div class="muted" data-k="nsSheet" style="margin-top:3px"></div></div>' +
           '<div class="tw"><table class="nt"><thead><tr><th style="width:22px"><input type="checkbox" data-k="nsAll" title="전체 선택"></th><th>이름</th><th>학교·출판사</th><th style="width:44px;min-width:44px">과제</th><th style="min-width:90px">미완료과제</th><th>단원</th>' +
-          ITEM_SH.map(function (s) { return '<th style="text-align:center">' + s + '</th>'; }).join('') + '<th style="width:90px">상태</th></tr></thead><tbody data-k="ntb"></tbody></table>' +
+          ITEM_SH.map(function (s) { return s === '직접' ? '<th style="text-align:center"><input type="text" data-k="nsCname" placeholder="직접입력" title="이 칸의 시험 이름(문자에 이 이름으로 나갑니다)" style="width:66px;text-align:center;font-weight:bold"></th>' : '<th style="text-align:center">' + s + '</th>'; }).join('') + '<th style="width:90px">상태</th></tr></thead><tbody data-k="ntb"></tbody></table>' +
           '<div data-k="nsEmpty" class="muted" style="padding:20px;text-align:center"></div></div>' +
         '</div>' +
       '</div>' +
@@ -284,6 +297,7 @@
       var r = JSON.parse(common_ajax.inter('/service/class/attend/info', 'json', false, 'POST', { clsSeq: cls, baseDt: msgDate, liveClassYn: '0' }));
       if (!r.header || !r.header.isSuccessful) { loadFail = true; return []; }
       var a = JSON.parse(r.data)[0].attendlist || [];
+      if (a.length && a[0].loginUserNm) { fillTeacher(a[0].loginUserNm); }
       return a.map(function (x) { return { key: String(x.userSeq || x.userNm), name: (x.userNm || '').trim(), rec: null, clsNm: x.clsNm || '', abs: x.gtAttendType === 'CLB001', school: String(x.schoolNm || x.schNm || x.userSchoolNm || '').trim() }; });
     } catch (e) { loadFail = true; return []; }
   }
@@ -359,8 +373,15 @@
       if (sets.day) { delete sets.t2; delete sets.m2; delete sets.r2; }
       sets.day = TODAY; saveSets();
     }
-    if (isEmpty(sets.r1) && !isEmpty(sets.m1)) { sets.r1 = autoRetest(sets.m1); }
-    if (isEmpty(sets.r2) && !isEmpty(sets.m2)) { sets.r2 = autoRetest(sets.m2); }
+    var mig = false;
+    ['1', '2'].forEach(function (n) {
+      var m = sets['m' + n], r = sets['r' + n];
+      if (isEmpty(m)) { return; }
+      if (isEmpty(r)) { sets['r' + n] = autoRetest(m); }
+      else if (!sets.rv2 && String(r) === oldRetest(m) && oldRetest(m) !== autoRetest(m)) { sets['r' + n] = autoRetest(m); mig = true; }
+    });
+    if (setKey && !sets.rv2) { sets.rv2 = 1; mig = true; }
+    if (mig && setKey) { saveSets(); }
     day = dayKey ? load(dayKey, { rows: {}, noHw: false, noTest: false }) : { rows: {}, noHw: false, noTest: false };
     box.querySelectorAll('[data-s]').forEach(function (inp) { inp.value = sets[inp.getAttribute('data-s')] || ''; });
     $('noHw').checked = !!day.noHw;
@@ -948,9 +969,10 @@
     nrows.forEach(nsAssign); sortNs();
     $('nsNoHw').checked = !!nday.noHw; $('nsNoTest').checked = !!nday.noTest;
     $('nsDefRange').value = nsSet.defRange || '';
+    $('nsCname').value = nday.cname || '';
   }
   function saveNs() {
-    var o = { noHw: nday.noHw, noTest: nday.noTest, msgDate: msgDate, rows: {} };
+    var o = { noHw: nday.noHw, noTest: nday.noTest, cname: nday.cname || '', msgDate: msgDate, rows: {} };
     nrows.forEach(function (r) { stashSt(r); o.rows[r.key] = { name: r.name, abs: !!r.abs, grade: r.grade, undone: r.undone, sc: r.sc, extra: r.extra, hide: r.hide, schSel: r.schSel || '', custom: r.custom || '', st: r.st, sel: r.sel, status: r.status, reason: r.reason }; });
     nday = o;
     if (nsKey) { nsSave(nsKey, o); }
@@ -982,8 +1004,9 @@
           var p = parseScore(r.sc[u + '|' + it], maxOf(r, u, it));
           if (p.e) { return; }
           if (p.bad) { bad = bad || (u + ' ' + it + ': ' + p.bad); return; }
-          lines.push({ l: u + ' ' + it, s: p.s, m: p.m });
-          if (p.fail) { fails.push(u + ' ' + it); }
+          var lb = it === '직접입력' && (nday.cname || '').trim() ? nday.cname.trim() : it;
+          lines.push({ l: u + ' ' + lb, s: p.s, m: p.m });
+          if (p.fail) { fails.push(u + ' ' + lb); }
         });
       });
     }
@@ -1164,6 +1187,7 @@
   $('nsChips').addEventListener('click', function (e) { var u = e.target.getAttribute('data-u'); if (u === null) { return; } nsUnit = u; nsUnitSet = true; renderNs(); refresh(); });
   $('nsReload').onclick = function () { loadSheet(); };
   $('nsDefRange').addEventListener('change', function () { nsSet.defRange = $('nsDefRange').value.trim(); if (nsSetKey) { nsSave(nsSetKey, nsSet); } nrows.forEach(nsAssign); sortNs(); renderNs(); refresh(); });
+  $('nsCname').addEventListener('input', function () { nday.cname = $('nsCname').value; saveNs(); refresh(); });
   $('nsNoHw').addEventListener('change', function () { nday.noHw = $('nsNoHw').checked; saveNs(); refresh(); });
   $('nsNoTest').addEventListener('change', function () { nday.noTest = $('nsNoTest').checked; saveNs(); refresh(); });
   $('nsAll').addEventListener('change', function () {
