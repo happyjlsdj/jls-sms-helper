@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06p';
+  var VER = 'v12.06q';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -38,7 +38,7 @@
   var TPL_LABEL = { A: '과제(o), 시험(o)', B: '과제(o), 시험(x)', C: '과제(x), 시험(x)', D: '과제(x), 시험(o)', E: '단어시험없는날 - 과제(o)', F: '단어시험없는날 - 과제(x)', G: '숙제없는날 - 시험(o)', H: '숙제없는날 - 시험(x)' };
   var ITEMS = ['단어', '영영풀이', '예문', '문법', '대화문', '본문', '기타지문', '모어리딩', '직접입력'], ITEM_SH = ['단어', '영영', '예문', '문법', '대화문', '본문', '기타', '모어', '직접'];
   var SHEET_ID = '1tgmZpIiFNYb7wfe5VtaXq-8xheOYqtJIbS-wgxV2oIo', MJ_GID = '2093075466';
-  function isOff(v) { return /^[-–—]+$/.test(String(v === undefined || v === null ? '' : v).trim()); }
+  function isOff(v) { var s = String(v === undefined || v === null ? '' : v).trim(); return /^[-–—]+$/.test(s) || /^[xX×]$/.test(s) || s === '없음' || (s !== '' && !isNaN(parseFloat(s)) && parseFloat(s) === 0); }
   function csvTable(t) {
     var rows = [], row = [], f = '', q = false, i, ch;
     for (i = 0; i < t.length; i++) {
@@ -1135,7 +1135,7 @@
       tb.querySelectorAll('tr[data-i="' + i + '"] input.sc').forEach(function (inp) {
         var u = inp.getAttribute('data-u'), it = inp.getAttribute('data-it'), mx = maxOf(r, u, it);
         inp.classList.toggle('off', isOff(mx));
-        if (isOff(mx)) { inp.placeholder = ''; inp.nextSibling.textContent = ''; inp.classList.remove('bad', 'fl'); inp.title = '만점표에 -로 적혀 있어 시험이 없는 칸입니다'; inp.disabled = true; return; }
+        if (isOff(mx)) { inp.placeholder = ''; inp.nextSibling.textContent = ''; inp.classList.remove('bad', 'fl'); inp.title = '만점표에 - 또는 0으로 적혀 있어 시험이 없는 칸입니다'; inp.disabled = true; return; }
         var p = parseScore(r.sc[u + '|' + it], mx);
         inp.placeholder = mx ? '/' + mx : '—';
         var v = String(r.sc[u + '|' + it] || '');
