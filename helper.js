@@ -7,7 +7,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06q';
+  var VER = 'v12.06r';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -88,9 +88,10 @@
   var cfg = load('cfg', { teacher: '', tpl: {} });
   if (!cfg.tpl) { cfg.tpl = {}; }
   if (!cfg.tBy) { cfg.tBy = {}; }
-  var empNm = String(window.param_sel_emp_nm || '').trim();
-  var acct = (MODE === 'imst' && window.param_sel_emp_seq) ? 'e' + window.param_sel_emp_seq : (cfg.lastAcct || '');
-  if (acct && MODE === 'imst') { cfg.acctNm = cfg.acctNm || {}; if (empNm) { cfg.acctNm[acct] = empNm; } cfg.lastAcct = acct; save('cfg', cfg); }
+  var empNm = String(window.param_sel_emp_nm || '').trim(), empSeq = MODE === 'imst' ? String(window.param_sel_emp_seq || '') : '';
+  if (MODE === 'ims') { try { var lu = window.AppUtil && AppUtil.getLoginUser && AppUtil.getLoginUser(); if (lu && lu.empSeq) { empSeq = String(lu.empSeq); empNm = String(lu.empNm || '').trim(); } } catch (e) {} }
+  var acct = empSeq ? 'e' + empSeq : (cfg.lastAcct || '');
+  if (empSeq) { cfg.acctNm = cfg.acctNm || {}; if (empNm) { cfg.acctNm[acct] = empNm; } cfg.lastAcct = acct; save('cfg', cfg); }
   function myTpl() {
     if (!acct) { return cfg.tpl; }
     cfg.tplBy = cfg.tplBy || {};
@@ -352,7 +353,7 @@
     list.forEach(function (cs) {
       Ext.Ajax.request({ url: '/acv001/acv001/selectClsStudent', method: 'POST', params: { deptSeq: dept, clsSeq: cs, baseDt: ymd, gtStatsType: '1K1005' },
         success: function (res) {
-          try { (JSON.parse(res.responseText).data || []).forEach(function (x) { if (x.userSeq && x.gtAttendType) { map[String(x.userSeq)] = x.gtAttendType; } if (x.userSeq && x.schoolNm) { schMap[String(x.userSeq)] = String(x.schoolNm).trim(); } if (x.loginUserSeq) { setAcct('u' + x.loginUserSeq, x.loginUserNm); } }); okN++; } catch (e) {}
+          try { (JSON.parse(res.responseText).data || []).forEach(function (x) { if (x.userSeq && x.gtAttendType) { map[String(x.userSeq)] = x.gtAttendType; } if (x.userSeq && x.schoolNm) { schMap[String(x.userSeq)] = String(x.schoolNm).trim(); } if (x.loginUserSeq && !empSeq) { setAcct('u' + x.loginUserSeq, x.loginUserNm); } }); okN++; } catch (e) {}
           done();
         },
         failure: done });
