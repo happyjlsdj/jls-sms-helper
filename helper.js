@@ -4,10 +4,12 @@
    - 과제등급, 미완료과제, 시험 점수를 입력하면 엑셀 매크로(CreateMessageSheet)와 같은 규칙으로 문자가 만들어집니다.
    - 전체 문자를 확인한 뒤 [발송]을 누르면 학생마다 각자의 문자가 한 명씩 발송됩니다.
    - 입력 내용과 시험 설정은 이 컴퓨터의 브라우저에 저장됩니다.
+   - 채점도우미 연동 비밀번호는 행정실에서 받아 PC마다 처음 한 번 넣습니다(이 컴퓨터 크롬에 저장).
+   - [채점 결과 불러오기]: 채점도우미(행정실 AI 채점)에서 오늘 이 반(iMS 반 이름 끝 3F-1)의 승인된 단어시험 점수를 받아 시험1 칸에 넣습니다. 반을 열면 반 이름·명단·선생님을 채점도우미에 알립니다.
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.06r';
+  var VER = 'v12.15d';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -15,6 +17,9 @@
     else { alert('도우미 새 버전(' + VER + ')이 있습니다. 열려 있는 도우미 창의 ✕를 눌러 닫은 뒤 북마크를 다시 눌러 주세요. (이번 한 번만)'); old.show(); return; }
   }
   var IMS = 'https://ims.gojls.com', IMST = 'https://imst.gojls.com';
+  /* 채점도우미 서버 주소. 이 컴퓨터에서만 바꾸려면 localStorage jlsCjUrl */
+  var CJ_URL = 'https://chaejeom-doumi.chaejeom-doumi.workers.dev';
+  var CJ = String((function () { try { return localStorage.getItem('jlsCjUrl') || CJ_URL; } catch (e) { return CJ_URL; } })() || '').replace(/\/+$/, '');
   var MODE = location.origin === IMS ? 'ims' : (location.origin === IMST ? 'imst' : '');
   if (!MODE) { alert('iMS Teacher(반출석 등) 또는 iMS 문자메시지 화면에서 실행해 주세요.'); return; }
 
@@ -236,6 +241,7 @@
     '#__jsh.ns{width:min(1320px,98vw);height:min(90vh,880px)}#__jsh.ns .jb{flex-direction:column}#__jsh.ns .jl{flex:1.8;border-right:0;border-bottom:3px solid #eee}#__jsh.ns .jr{flex:1;min-height:170px}#__jsh.ns textarea[data-k=edit]{min-height:130px!important}' +
     '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.3);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#fff;color:#e8616b;font-weight:bold}' +
     '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:62px;text-align:center;padding:2px 20px 2px 4px}#__jsh .nt input.sc::placeholder{color:#c8c8c8;opacity:1}#__jsh .nt input.sc.off{background:#dcdcdc;border-color:#d0d0d0;color:#999;cursor:not-allowed}#__jsh .nt .scw{position:relative;display:inline-block}#__jsh .nt .mx{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;color:#b5b5b5;font-style:normal;pointer-events:none}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
+    '#__jsh .cjp{cursor:pointer;margin-left:3px}#__jsh .cjp:hover{filter:brightness(.8)}#__jsh .ns0{color:#d33;font-size:11px;margin-left:3px}' +
     '#__jsh .chip{display:inline-block;padding:0 10px;border:1px solid #ccc;border-radius:10px;cursor:pointer;margin-right:3px}#__jsh .chip.on{background:#e8616b;color:#fff;border-color:#e8616b}';
   var styleEl = document.createElement('style'); styleEl.textContent = css; document.head.appendChild(styleEl);
 
@@ -258,7 +264,8 @@
         '<div class="sec"><div class="tg">' +
           '<span>시험1</span><input type="text" data-s="t1" placeholder="시험 이름 (예: Lesson 5)"><span>만점</span><input type="text" data-s="m1"><span>재시험 ≤</span><input type="text" data-s="r1">' +
           '<span>시험2</span><input type="text" data-s="t2" placeholder="없으면 비워 두세요"><span>만점</span><input type="text" data-s="m2"><span>재시험 ≤</span><input type="text" data-s="r2">' +
-        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(소수점 버림) 미만</b>으로 자동 계산되고(10점→8점 이하, 24점→20점 이하), 직접 고칠 수도 있습니다. 시험1 설정은 반마다 기억해서 다음 시간에도 그대로 쓰고, 시험2 설정은 날이 바뀌면 비워지고, 학생별 과제·점수는 날짜마다 따로 저장됩니다.</div></div>' +
+        '</div><div class="muted" style="margin-top:3px">재시험: 점수가 이 값 <b>이하</b>이면 미통과입니다. 만점을 넣으면 <b>만점의 90%(소수점 버림) 미만</b>으로 자동 계산되고(10점→8점 이하, 24점→20점 이하), 직접 고칠 수도 있습니다. 시험1 설정은 반마다 기억해서 다음 시간에도 그대로 쓰고, 시험2 설정은 날이 바뀌면 비워지고, 학생별 과제·점수는 날짜마다 따로 저장됩니다.</div>' +
+          '<div style="display:flex;gap:8px;align-items:center;margin-top:5px"><button data-k="cjLoad" title="행정실에서 AI로 채점·승인한 오늘 이 반의 단어시험 점수를 시험1 칸에 넣습니다">📥 채점 결과 불러오기</button><span class="muted" data-k="cjInfo"></span><span style="flex:1"></span><button data-k="cjNotify" title="이 PC 크롬에서 채점 완료 알림을 받습니다 (PC마다 한 번)">🔔 알림 받기</button></div></div>' +
         '<div class="tw"><table><thead><tr><th style="width:26px"><input type="checkbox" data-k="selAll" title="전체 선택"></th><th style="width:70px">이름</th><th style="width:44px">과제</th><th>미완료과제</th><th style="width:56px">시험1</th><th style="width:56px">시험2</th><th style="width:96px">상태</th></tr></thead><tbody data-k="tbody"></tbody></table>' +
         '<div data-k="empty" class="muted" style="padding:20px;text-align:center"></div></div>' +
         '</div>' +
@@ -301,7 +308,7 @@
   function saveDay() { if (nsMode) { saveNs(); } else { saveGen(); } }
   function saveGen() {
     var o = { noHw: day.noHw, noTest: day.noTest, msgDate: msgDate, rows: {} };
-    grows.forEach(function (r) { stashSt(r); o.rows[r.key] = { name: r.name, abs: !!r.abs, grade: r.grade, undone: r.undone, s1: r.s1, s2: r.s2, custom: r.custom || '', st: r.st, sel: r.sel, status: r.status, reason: r.reason }; });
+    grows.forEach(function (r) { stashSt(r); o.rows[r.key] = { name: r.name, abs: !!r.abs, grade: r.grade, undone: r.undone, s1: r.s1, s2: r.s2, custom: r.custom || '', st: r.st, sel: r.sel, status: r.status, reason: r.reason, cj: r.cj || null, nosub: !!r.nosub }; });
     day = o;
     if (dayKey) { save(dayKey, o); }
   }
@@ -423,9 +430,10 @@
       var st = d.st || {};
       if (!d.st && (d.status || d.sel === true || d.sel === false)) { st[savedDate] = { sel: d.sel, status: d.status, reason: d.reason }; }
       var c = st[msgDate] || {};
-      return { key: s.key, rec: s.rec, name: s.name, clsNm: s.clsNm, abs: abs, grade: d.grade || '', undone: d.undone || '', s1: d.s1 || '', s2: d.s2 || '', custom: d.custom || '', st: st, sel: c.sel, status: c.status || '', reason: c.reason || '', msg: '', why: '' };
+      return { key: s.key, rec: s.rec, name: s.name, clsNm: s.clsNm, abs: abs, grade: d.grade || '', undone: d.undone || '', s1: d.s1 || '', s2: d.s2 || '', custom: d.custom || '', st: st, sel: c.sel, status: c.status || '', reason: c.reason || '', msg: '', why: '', cj: d.cj || null, nosub: !!d.nosub };
     });
     loadNs(studs, clsVal);
+    cjRegister(studs);
     rows = nsMode ? nrows : grows;
     focusIdx = rows.length ? 0 : -1;
     renderTable();
@@ -458,7 +466,7 @@
       grows.forEach(function (r) {
         var s = src[r.key] || ((byName[r.name] || []).length === 1 ? byName[r.name][0] : null);
         if (!s) { return; }
-        r.grade = s.grade || ''; r.undone = s.undone || ''; r.s1 = s.s1 || ''; r.s2 = s.s2 || ''; r.custom = s.custom || ''; r.abs = !!s.abs;
+        r.grade = s.grade || ''; r.undone = s.undone || ''; r.s1 = s.s1 || ''; r.s2 = s.s2 || ''; r.custom = s.custom || ''; r.abs = !!s.abs; r.cj = s.cj || null; r.nosub = !!s.nosub;
         if (s.sel === false) { r.sel = false; }
         n++;
       });
@@ -543,7 +551,7 @@
     }
     $('empty').style.display = 'none';
     tb.innerHTML = rows.map(function (r, i) {
-      return '<tr data-i="' + i + '"><td><input type="checkbox" data-c="sel"></td><td>' + esc(r.name) + '</td>' +
+      return '<tr data-i="' + i + '"><td><input type="checkbox" data-c="sel"></td><td style="white-space:nowrap">' + esc(r.name) + (r.cj && r.cj.id ? '<span class="cjp" data-cjp="1" title="채점된 시험지 보기">📄</span>' : '') + '</td>' +
         '<td><input type="text" data-c="grade" maxlength="1" value="' + esc(r.grade) + '"></td>' +
         '<td><input type="text" data-c="undone" value="' + esc(r.undone) + '" placeholder="예: 녹음과제, 노트쓰기"></td>' +
         '<td><input type="text" data-c="s1" inputmode="decimal" value="' + esc(r.s1) + '"></td>' +
@@ -564,6 +572,7 @@
     if (r.status === '완료') { html = '<span style="color:#2e9e44">✔ 보냄</span>' + (selected(r) ? ' <span style="color:#d33">재발송</span>' : ''); }
     else if (r.status === '실패') { html = '<span style="color:#d33" title="' + esc(r.reason) + '">✖ 실패</span>'; }
     else if (r.status === '확인필요') { html = '<span style="color:#d9822b" title="' + esc(r.reason) + '">? 확인필요</span>'; }
+    else if (!r.msg && r.nosub && !r.abs) { html = '<b style="color:#d33" title="명단에 있는데 채점도우미에 시험지가 없습니다">미제출</b>'; }
     else if (!r.msg) { html = r.abs ? (on ? '<span style="color:#d33" title="점수·과제를 입력하거나 오른쪽에서 문자를 직접 쓰세요">문자 입력 필요</span>' : '') : '<span title="' + esc(r.why) + '"' + (r.why.length > 12 ? ' style="color:#d33"' : '') + '>' + (r.why === '점수 미입력' || r.why === '점수 없음' ? '시험점수 미입력' : (r.why === '과제등급 없음' ? '미입력' : esc(r.why))) + '</span>'; }
     else { html = '<span style="color:#d9822b">준비됨</span>'; }
     if (r.msg && !isEmpty(r.custom)) { html += ' <span style="color:#2a6fd6" title="문자를 직접 수정했습니다">✎수정</span>'; }
@@ -1269,6 +1278,258 @@
     else { day.noHw = s.noHw; day.noTest = s.noTest; $('noHw').checked = s.noHw; $('noTest').checked = s.noTest; box.querySelectorAll('[data-s]').forEach(function (inp) { inp.disabled = s.noTest; }); saveGen(); }
     undoSnap = null; renderTable(); refresh();
   };
+  /* ───── 채점도우미 연동: 반 자동 등록 · [채점 결과 불러오기] · 시험지 보기 · 판정 바꾸기 ───── */
+  var cjReg = {}, cjPlanNow = null, cjViewList = [], cjViewIdx = -1, cjViewData = null;
+  function cjBy() { return (String(cfg.teacher || '').trim() || '선생님') + ' 선생님'; }
+  function cjNameKey(n) { return String(n || '').replace(/\s+/g, ''); }
+  /* 채점도우미 연동은 비밀번호 없음 (비밀번호는 행정실 화면에만) */
+  function cjFetch(path, opt) {
+    if (!CJ) { return Promise.reject(new Error('채점도우미 주소가 설정되지 않았습니다.')); }
+    opt = opt || {};
+    return fetch(CJ + path, { method: opt.method || 'GET', headers: opt.headers || {}, body: opt.body });
+  }
+  function cjApi(path, opt, quiet) {
+    return cjFetch(path, opt, quiet).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || ('채점도우미 응답 오류 ' + r.status)); e.status = r.status; throw e; } return d; });
+    });
+  }
+  function cjPost(path, body, method, quiet) { return cjApi(path, { method: method || 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, quiet); }
+  function cjRegister(studs) {
+    if (!CJ) { return; }
+    var by = {};
+    studs.forEach(function (s) { var c = clsShort(s.clsNm); if (c) { (by[c] = by[c] || []).push({ seq: s.key, name: s.name }); } });
+    Object.keys(by).forEach(function (c) {
+      var sig = c + '|' + by[c].map(function (s) { return s.seq; }).join(',') + '|' + (cfg.teacher || '');
+      if (cjReg[c] === sig) { return; }
+      cjReg[c] = sig;
+      cjPost('/api/link/class', { cls_name: c, cls_seq: Object.keys(by).length === 1 && curCls.indexOf(',') < 0 ? curCls : '', teacher: cfg.teacher || '', teacher_seq: empSeq || '', students: by[c] }, 'POST', true).catch(function () { delete cjReg[c]; });
+    });
+    cjNewCount();
+  }
+  var cjNewSeq = 0;
+  function cjNewCount() {
+    if (!CJ || nsMode || !$('cjInfo')) { return; }
+    var my = ++cjNewSeq, groups = {}, date = msgDate;
+    grows.forEach(function (r) { var c = clsShort(r.clsNm); if (c) { (groups[c] = groups[c] || []).push(r); } });
+    var names = Object.keys(groups); if (!names.length) { return; }
+    Promise.all(names.map(function (c) { return cjApi('/api/link/results?date=' + date + '&cls=' + encodeURIComponent(c), null, true); })).then(function (list) {
+      if (my !== cjNewSeq || date !== msgDate) { return; }
+      var have = {}; grows.forEach(function (r) { if (r.cj && r.cj.id) { have[r.cj.id] = 1; } });
+      var n = 0, w = 0;
+      list.forEach(function (d, i) { w += d.waiting || 0; (d.sheets || []).forEach(function (s) { if (!have[s.id] && (!s.link || clsShort(s.link.cls) === names[i])) { n++; } }); });
+      $('cjInfo').innerHTML = n ? '<b style="color:#2a6fd6">새 결과 ' + n + '명</b>' + (w ? ' · 승인 전 ' + w + '장' : '') : (w ? '행정실 승인 전 ' + w + '장' : '');
+    }).catch(function () {});
+  }
+  function cjDist(a, b) {
+    var i, j, d = [];
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) { d[0][j] = j; }
+    for (i = 1; i <= a.length; i++) { for (j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); } }
+    return d[a.length][b.length];
+  }
+  function cjMatch(cls, roster, sheets) {
+    var out = { auto: [], ask: [], other: [] }, taken = {};
+    sheets.forEach(function (s) {
+      var nk = cjNameKey(s.name), hit = null, why = '', opts = [];
+      if (s.link) {
+        if (clsShort(s.link.cls) !== cls) { out.other.push(s); return; }
+        hit = roster.filter(function (r) { return r.key === s.link.seq; })[0] || null;
+        if (!hit) { opts = roster.filter(function (r) { return cjNameKey(r.name) === cjNameKey(s.link.name); }); if (opts.length === 1) { hit = opts[0]; } }
+        if (hit) { out.auto.push({ s: s, r: hit, how: '연결됨' }); (taken[hit.key] = taken[hit.key] || []).push(s.id); return; }
+      }
+      var same = roster.filter(function (r) { return nk && cjNameKey(r.name) === nk; });
+      if (same.length === 1) { out.auto.push({ s: s, r: same[0], how: '이름 일치' }); (taken[same[0].key] = taken[same[0].key] || []).push(s.id); return; }
+      if (same.length > 1) { why = '같은 반 동명이인 — 사진을 보고 고르세요'; opts = same; }
+      else {
+        opts = nk.length >= 2 ? roster.filter(function (r) { var k = cjNameKey(r.name); return k.length >= 2 && Math.abs(k.length - nk.length) <= 1 && cjDist(k, nk) <= 1; }) : [];
+        why = opts.length ? '비슷한 이름 — 맞는지 확인하세요' : (nk ? '이 반 명단에 없는 이름 — 다른 반 시험지가 섞였을 수 있습니다' : '이름을 못 읽음 — 사진을 보고 고르세요');
+      }
+      out.ask.push({ s: s, why: why, opts: opts, pick: opts.length === 1 && same.length !== 1 && why.charAt(0) === '비' ? opts[0].key : '' });
+    });
+    out.auto = out.auto.filter(function (a) {
+      if (taken[a.r.key].length < 2) { return true; }
+      out.ask.push({ s: a.s, why: '같은 학생에게 시험지가 2장 이상 — 맞는 것을 고르세요', opts: [a.r], pick: '' });
+      return false;
+    });
+    return out;
+  }
+  function cjLoad() {
+    if (sending || nsMode) { return; }
+    if (!CJ) { alert('채점도우미 주소가 설정되지 않았습니다. 행정실에 문의해 주세요.'); return; }
+    var groups = {};
+    grows.forEach(function (r) { var c = clsShort(r.clsNm); if (c) { (groups[c] = groups[c] || []).push(r); } });
+    var names = Object.keys(groups);
+    if (!names.length) { alert('반을 먼저 선택해 주세요.'); return; }
+    $('cjLoad').disabled = true; $('cjInfo').textContent = '불러오는 중…';
+    cjRegister(grows);
+    Promise.all(names.map(function (c) { return cjApi('/api/link/results?date=' + msgDate + '&cls=' + encodeURIComponent(c)); })).then(function (list) {
+      var plan = { auto: [], ask: [], other: [], waiting: 0, total: 0, date: msgDate };
+      list.forEach(function (d, i) {
+        var m = cjMatch(names[i], groups[names[i]], d.sheets || []);
+        m.auto.forEach(function (a) { a.cls = names[i]; plan.auto.push(a); });
+        m.ask.forEach(function (a) { a.cls = names[i]; a.roster = groups[names[i]]; plan.ask.push(a); });
+        plan.other = plan.other.concat(m.other);
+        plan.waiting += d.waiting || 0; plan.total += (d.sheets || []).length;
+      });
+      cjPlanNow = plan;
+      $('cjInfo').textContent = '';
+      if (!plan.total) { $('cjInfo').textContent = plan.waiting ? '행정실 승인 전 ' + plan.waiting + '장' : msgDate + ' 결과 없음'; return; }
+      cjShowPlan();
+    }).catch(function (e) { $('cjInfo').textContent = ''; alert('채점 결과를 불러오지 못했습니다: ' + e.message); })
+      .then(function () { $('cjLoad').disabled = false; });
+  }
+  function cjCommon(list, f) {
+    var c = {}, best = '', n = 0;
+    list.forEach(function (x) { var v = f(x); if (v !== '' && v !== null && v !== undefined) { c[v] = (c[v] || 0) + 1; if (c[v] > n) { n = c[v]; best = v; } } });
+    return best;
+  }
+  function cjShowPlan() {
+    var p = cjPlanNow; rightMode = 'cj';
+    var picked = p.auto.map(function (a) { return a.s; });
+    var test = cjCommon(p.auto.concat(p.ask).map(function (a) { return a.s; }), function (s) { return s.test; });
+    var max = cjCommon(p.auto.concat(p.ask).map(function (a) { return a.s; }), function (s) { return s.total; });
+    var over = p.auto.filter(function (a) { return !isEmpty(a.r.s1) && String(a.r.s1) !== String(a.s.score); });
+    var h = '<div style="white-space:normal;line-height:1.6"><div style="background:#eef5ff;border:1px solid #c9dcf5;border-radius:6px;padding:8px;margin-bottom:8px"><b>채점 결과 ' + p.total + '장</b> · ' + esc(p.date) +
+      '<br>시험1: <b>' + esc(test || '-') + '</b> · 만점 <b>' + esc(max) + '</b>' + (String(sets.t1 || '') && sets.t1 !== test ? ' <span class="muted">(지금: ' + esc(sets.t1) + ')</span>' : '') +
+      '<br>자동 입력 <b>' + p.auto.length + '명</b>' + (p.ask.length ? ' · <span style="color:#d9822b">확인 필요 ' + p.ask.length + '장</span>' : '') + (p.waiting ? ' · <span class="muted">행정실 승인 전 ' + p.waiting + '장(나중에 다시 불러오세요)</span>' : '') + '</div>';
+    if (p.ask.length) {
+      h += '<b>확인 필요</b> <span class="muted">📄를 누르면 시험지 사진이 열립니다.</span>' + p.ask.map(function (a, i) {
+        var opts = a.opts.map(function (r) { return r.key; });
+        var rest = a.roster.filter(function (r) { return opts.indexOf(r.key) < 0; });
+        return '<div class="card" style="white-space:normal;margin-top:4px"><span class="x" data-cjv="a' + i + '" style="cursor:pointer" title="시험지 보기">📄</span> 시험지 이름 <b>' + esc(a.s.name || '(못 읽음)') + '</b> · ' + a.s.score + '/' + a.s.total +
+          '<div class="muted" style="color:#d9822b">' + esc(a.why) + '</div>' +
+          '<select data-cja="' + i + '" style="font:inherit;margin-top:2px"><option value="">— 이 반 학생 아님(무시) —</option>' +
+          a.opts.map(function (r) { return '<option value="' + esc(r.key) + '"' + (a.pick === r.key ? ' selected' : '') + '>' + esc(r.name) + ' (추천)</option>'; }).join('') +
+          rest.map(function (r) { return '<option value="' + esc(r.key) + '">' + esc(r.name) + '</option>'; }).join('') + '</select></div>';
+      }).join('');
+    }
+    if (over.length) {
+      h += '<div style="margin-top:8px"><b>이미 입력한 점수가 있습니다</b> <span class="muted">체크한 학생만 채점 결과로 바꿉니다.</span>' + over.map(function (a) {
+        return '<div><label><input type="checkbox" data-cjo="' + esc(a.r.key) + '"> ' + esc(a.r.name) + ': ' + esc(a.r.s1) + ' → <b>' + a.s.score + '</b></label></div>';
+      }).join('') + '</div>';
+    }
+    if (p.other.length) {
+      h += '<div style="margin-top:8px;color:#d33"><b>다른 반에 이미 연결된 시험지 ' + p.other.length + '장</b> — 이 반에는 넣지 않습니다.<div class="muted">' + p.other.map(function (s) { return esc(s.name) + ' → ' + esc(clsShort(s.link.cls)) + ' ' + esc(s.link.name || ''); }).join(', ') + '</div></div>';
+    }
+    h += '<div class="muted" style="margin-top:8px">적용하면 시험1 칸에 점수, 시험 이름·만점·재시험 기준이 들어갑니다. 시험지가 없는 학생은 <b>미제출</b>(결석이면 결석)로 표시됩니다.</div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px"><button class="pri" data-k="cjApply">적용</button><button data-k="cjCancel">취소</button></div></div>';
+    $('pv').innerHTML = h;
+    $('pv').querySelectorAll('[data-cjv]').forEach(function (el) { el.onclick = function () { var a = p.ask[+el.getAttribute('data-cjv').slice(1)]; cjView([{ id: a.s.id, name: a.s.name, back: true }], 0); }; });
+    $('cjApply').onclick = function () { cjApply(test, max); };
+    $('cjCancel').onclick = function () { cjPlanNow = null; showOne(); };
+  }
+  function cjApply(test, max) {
+    var p = cjPlanNow; if (!p) { return; }
+    var byKey = {}, ow = {}, errs = [];
+    grows.forEach(function (r) { byKey[r.key] = r; });
+    $('pv').querySelectorAll('[data-cjo]').forEach(function (cb) { if (cb.checked) { ow[cb.getAttribute('data-cjo')] = 1; } });
+    var final = p.auto.slice(), dup = {};
+    p.ask.forEach(function (a, i) { var sel = $('pv').querySelector('[data-cja="' + i + '"]'); var k = sel && sel.value; if (k && byKey[k]) { final.push({ s: a.s, r: byKey[k], cls: a.cls, chosen: true }); } });
+    final.forEach(function (a) { dup[a.r.key] = (dup[a.r.key] || 0) + 1; });
+    var twice = final.filter(function (a) { return dup[a.r.key] > 1; }).map(function (a) { return a.r.name; });
+    if (twice.length) { alert('한 학생에게 시험지를 2장 이상 고를 수 없습니다: ' + twice.filter(function (x, i) { return twice.indexOf(x) === i; }).join(', ')); return; }
+    if (test) { sets.t1 = test; }
+    if (max !== '') { sets.m1 = String(max); sets.r1 = autoRetest(sets.m1); }
+    saveSets(); fillSets();
+    var got = {};
+    final.forEach(function (a) {
+      var r = a.r; got[r.key] = 1;
+      var keep = !isEmpty(r.s1) && String(r.s1) !== String(a.s.score) && !ow[r.key] && !a.chosen;
+      if (!keep) { r.s1 = String(a.s.score); }
+      r.cj = { id: a.s.id, score: a.s.score, total: a.s.total, test: a.s.test };
+      r.nosub = false;
+      if (!a.s.link || a.chosen) {
+        cjPost('/api/link/sheets/' + a.s.id + '/claim', { cls_name: a.cls, student_seq: r.key, student_name: r.name, by: cjBy() }).catch(function (e) { errs.push(r.name + ': ' + e.message); });
+      }
+    });
+    grows.forEach(function (r) { if (!got[r.key] && !(r.cj && r.cj.id)) { r.nosub = !r.abs; } });
+    if (day.noTest) { day.noTest = false; $('noTest').checked = false; fillSets(); }
+    saveGen(); cjPlanNow = null; rightMode = 'one';
+    var nos = grows.filter(function (r) { return r.nosub; }).length;
+    $('note').textContent = '✔ 채점 결과 ' + final.length + '명 입력' + (nos ? ' · 미제출 ' + nos + '명' : '');
+    renderTable(); refresh();
+    setTimeout(function () { if (errs.length) { alert('일부 시험지를 학생에게 연결하지 못했습니다.\n' + errs.join('\n')); } }, 1500);
+  }
+  function cjViewRows() { return rows.map(function (r, i) { return r.cj && r.cj.id ? { id: r.cj.id, name: r.name, i: i } : null; }).filter(Boolean); }
+  function cjView(list, idx) {
+    cjViewList = list; cjViewIdx = idx; rightMode = 'paper'; cjViewData = null;
+    var v = list[idx]; if (!v) { return; }
+    if (v.i !== undefined) { focusIdx = v.i; refresh(true); }
+    $('pv').innerHTML = '<span class="muted">시험지를 불러오는 중…</span>';
+    cjApi('/api/link/sheets/' + v.id).then(function (d) { if (cjViewList[cjViewIdx] !== v) { return; } cjViewData = d; cjDraw(); })
+      .catch(function (e) { $('pv').innerHTML = '<span style="color:#d33">시험지를 불러오지 못했습니다: ' + esc(e.message) + '</span>'; });
+  }
+  function cjDraw() {
+    var d = cjViewData, v = cjViewList[cjViewIdx]; if (!d || !v) { return; }
+    var r = d.width / 70, sw = r / 5;
+    var marks = (d.items || []).filter(function (it) { return it.x || it.y; }).map(function (it) {
+      var x = it.x, y = it.y;
+      var mk = it.verdict === 'correct' ? '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="#dc1e1e" stroke-width="' + sw + '"/>'
+        : it.verdict === 'wrong' ? '<line x1="' + (x - r) + '" y1="' + (y + r) + '" x2="' + (x + r) + '" y2="' + (y - r) + '" stroke="#dc1e1e" stroke-width="' + sw + '"/>'
+        : '<text x="' + x + '" y="' + y + '" font-size="' + (r * 2) + '" fill="#2a5bd7" font-weight="bold" text-anchor="middle" dominant-baseline="central">?</text>';
+      return '<g data-no="' + it.no + '" style="cursor:pointer"><rect x="' + (x - r * 1.3) + '" y="' + (y - r * 1.3) + '" width="' + (r * 2.6) + '" height="' + (r * 2.6) + '" fill="transparent"/>' + mk + '</g>';
+    }).join('');
+    var ed = (d.edits || []).filter(function (e) { return e.field === 'verdict' || e.field === 'accept'; });
+    $('pv').innerHTML = '<div style="white-space:normal"><div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">' +
+      (v.back ? '<button data-k="cjBack">← 확인 목록</button>' : '<button data-k="cjPrev"' + (cjViewIdx > 0 ? '' : ' disabled') + '>◀</button><button data-k="cjNext"' + (cjViewIdx < cjViewList.length - 1 ? '' : ' disabled') + '>▶</button>') +
+      '<b style="white-space:nowrap">' + esc(v.name || d.name || '') + '</b><span class="muted">' + esc(d.title || '') + '</span><span style="flex:1"></span><b style="color:#dc1e1e">' + d.correct + ' / ' + d.total + '</b></div>' +
+      '<div class="muted" style="margin-bottom:4px">○ / 표시를 누르면 정답↔오답이 바뀝니다. 바꾼 내용은 채점도우미에도 기록됩니다.' + (v.back ? '' : ' 화살표 키(← →)로 다음 학생.') + '</div>' +
+      '<div style="position:relative;width:100%;min-height:200px"><img data-k="cjImg" style="width:100%;display:block" alt="시험지 불러오는 중"><svg viewBox="0 0 ' + d.width + ' ' + d.height + '" style="position:absolute;left:0;top:0;width:100%;height:100%">' + marks + '</svg></div>' +
+      (ed.length ? '<div class="muted" style="margin-top:6px"><b>변경 기록</b><br>' + ed.map(function (e) { return esc(String(e.at || '').slice(5, 16).replace('T', ' ')) + ' ' + esc(e.by) + ' · ' + (e.item_no ? e.item_no + '번 ' : '') + (e.field === 'accept' ? '정답 인정 추가 ' + esc(e.after) : (e.before === 'correct' ? '정답' : '오답') + '→' + (e.after === 'correct' ? '정답' : '오답')); }).join('<br>') + '</div>' : '') + '</div>';
+    cjImgLoad(d.id);
+    if ($('cjBack')) { $('cjBack').onclick = function () { cjShowPlan(); }; }
+    if ($('cjPrev')) { $('cjPrev').onclick = function () { cjStep(-1); }; $('cjNext').onclick = function () { cjStep(1); }; }
+    $('pv').querySelectorAll('g[data-no]').forEach(function (g) { g.onclick = function () { cjToggle(+g.getAttribute('data-no')); }; });
+  }
+  var cjImgUrl = { id: '', url: '' };
+  function cjImgLoad(id) {
+    var put = function () { var im = $('cjImg'); if (im && cjViewData && cjViewData.id === id) { im.src = cjImgUrl.url; } };
+    if (cjImgUrl.id === id && cjImgUrl.url) { put(); return; }
+    cjFetch('/api/link/sheets/' + id + '/image').then(function (r) { if (!r.ok) { throw new Error('이미지 ' + r.status); } return r.blob(); }).then(function (b) {
+      if (cjImgUrl.url) { URL.revokeObjectURL(cjImgUrl.url); }
+      cjImgUrl = { id: id, url: URL.createObjectURL(b) }; put();
+    }).catch(function (e) { var im = $('cjImg'); if (im) { im.alt = '시험지 사진을 불러오지 못했습니다: ' + e.message; } });
+  }
+  function cjStep(dlt) { var i = cjViewIdx + dlt; if (i >= 0 && i < cjViewList.length) { cjView(cjViewList, i); } }
+  function cjToggle(no) {
+    var d = cjViewData; if (!d) { return; }
+    var it = (d.items || []).filter(function (x) { return x.no === no; })[0]; if (!it) { return; }
+    var to = it.verdict === 'correct' ? 'wrong' : 'correct';
+    var ans = it.kind === 'def' ? [it.answer, it.answer_ko].filter(Boolean).join(' / ') : it.answer;
+    if (!confirm(no + '번 "' + (ans || '(빈칸)') + '"을(를) ' + (to === 'correct' ? '정답' : '오답') + '으로 바꿀까요?')) { return; }
+    var acc = to === 'correct' && it.answer && it.kind !== 'def' && confirm('이 답 "' + it.answer + '"을(를) 이 시험의 정답 인정 목록에 넣을까요?\n넣으면 다음부터 같은 답은 자동으로 정답입니다.');
+    cjPost('/api/link/sheets/' + d.id, { by: cjBy(), items: [{ no: no, verdict: to }], accept: acc ? [{ no: no, answer: it.answer }] : [] }, 'PATCH').then(function (res) {
+      var row = grows.filter(function (r) { return r.cj && r.cj.id === d.id; })[0];
+      if (row) {
+        if (isEmpty(row.s1) || String(row.s1) === String(row.cj.score)) { row.s1 = String(res.score); }
+        row.cj.score = res.score; saveGen(); renderTable(); refresh(true);
+      }
+      if (cjPlanNow) { cjPlanNow.auto.concat(cjPlanNow.ask).forEach(function (a) { if (a.s.id === d.id) { a.s.score = res.score; } }); }
+      return cjApi('/api/link/sheets/' + d.id).then(function (nd) { if (cjViewData && cjViewData.id === nd.id) { cjViewData = nd; cjDraw(); } });
+    }).catch(function (e) { alert('판정을 바꾸지 못했습니다: ' + e.message); });
+  }
+  var cjKey = function (e) {
+    if (rightMode !== 'paper' || !box.isConnected || box.classList.contains('min')) { return; }
+    var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { return; }
+    if (e.key === 'ArrowRight') { cjStep(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { cjStep(-1); e.preventDefault(); }
+  };
+  document.addEventListener('keydown', cjKey);
+  $('cjLoad').onclick = cjLoad;
+  var cjNotifyWin = null;
+  var cjNotifyMsg = function (ev) {
+    if (!CJ || ev.origin !== CJ.replace(/^(https?:\/\/[^\/]+).*$/, '$1') || !ev.data || ev.data.type !== 'cjNotifyReady' || !cjNotifyWin) { return; }
+    try { cjNotifyWin.postMessage({ type: 'cjNotifyInit', teacher: String(cfg.teacher || '').trim() }, ev.origin); } catch (e) {}
+  };
+  window.addEventListener('message', cjNotifyMsg);
+  $('cjNotify').onclick = function () {
+    if (!CJ) { alert('채점도우미 주소가 설정되지 않았습니다. 행정실에 문의해 주세요.'); return; }
+    if (!String(cfg.teacher || '').trim()) { alert('선생님 이름을 먼저 확인해 주세요.'); return; }
+    cjRegister(grows);
+    cjNotifyWin = window.open(CJ + '/notify.html', 'cjNotify', 'width=620,height=560');
+    if (!cjNotifyWin) { alert('새 창이 막혔습니다. 주소창 오른쪽의 팝업 차단 표시를 눌러 허용해 주세요.'); }
+  };
+  if (!CJ) { $('cjLoad').title = '채점도우미 주소가 아직 설정되지 않았습니다.'; }
+
   $('tabG').onclick = function () { setTab(false); };
   $('tabN').onclick = function () { setTab(true); };
 
@@ -1292,6 +1553,7 @@
   });
   $('tbody').addEventListener('click', function (e) {
     var tr = e.target.closest('tr[data-i]'); if (!tr || e.target.tagName === 'INPUT') { return; }
+    if (e.target.closest('[data-cjp]') && !sending) { var vl = cjViewRows(), vi = +tr.getAttribute('data-i'); cjView(vl, Math.max(0, vl.map(function (x) { return x.i; }).indexOf(vi))); return; }
     focusIdx = +tr.getAttribute('data-i'); if (!sending) { rightMode = 'one'; } refresh();
   });
   $('tbody').addEventListener('keydown', function (e) {
@@ -1360,6 +1622,7 @@
     if (MODE === 'ims') { window.removeEventListener('message', onBridge); }
     if (watchTimer) { clearInterval(watchTimer); }
     if (MODE === 'imst') { document.removeEventListener('change', onAttendChange, true); }
+    document.removeEventListener('keydown', cjKey); window.removeEventListener('message', cjNotifyMsg);
     box.remove(); styleEl.remove(); window.__smsHelper = null;
   };
   $('logBtn').onclick = function () { if (!sending) { showLog(); } };
