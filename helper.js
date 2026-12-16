@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.17';
+  var VER = 'v12.18';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -224,10 +224,10 @@
     return !v || String(v.psRadio) === '1';
   }
 
-  var css = '#__jsh{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(1120px,97vw);height:min(86vh,800px);z-index:2147483000;background:#fff;border:2px solid #e8616b;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.3);font:13px/1.45 "Malgun Gothic",sans-serif;color:#222;display:flex;flex-direction:column}' +
+  var css = '#__jsh{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(1120px,97vw);height:min(86vh,800px);z-index:2147483000;background:#fff;border:2px solid #85B7EB;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.3);font:13px/1.45 "Malgun Gothic",sans-serif;color:#222;display:flex;flex-direction:column}' +
     '#__jsh.min{height:auto;width:360px}#__jsh.min .jb{display:none}' +
-    '#__jsh .jh{background:#e8616b;color:#fff;padding:6px 10px;display:flex;align-items:center;gap:10px;cursor:move;border-radius:5px 5px 0 0}' +
-    '#__jsh .jh .ttl{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#e8616b;border-radius:6px;padding:2px 10px 2px 7px;flex:none}#__jsh .jh .smi{display:inline-flex;align-items:center}' +
+    '#__jsh .jh{background:#DCEBF9;color:#185FA5;user-select:none;-webkit-user-select:none;caret-color:transparent;padding:6px 10px;display:flex;align-items:center;gap:10px;cursor:move;border-radius:5px 5px 0 0}' +
+    '#__jsh .jh .ttl{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#185FA5;border-radius:6px;padding:2px 10px 2px 7px;flex:none}#__jsh .jh .smi{display:inline-flex;align-items:center}' +
     '#__jsh .jh .smi svg{transform-origin:50% 60%;animation:jsh-wig 3.2s ease-in-out 1s infinite}' +
     '#__jsh .jh .smi .el,#__jsh .jh .smi .er{transform-box:fill-box;transform-origin:center;animation:jsh-blk 3.2s ease-in-out 1s infinite}' +
     '@keyframes jsh-wig{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-10deg)}86%{transform:rotate(8deg)}93%{transform:rotate(-3deg)}}' +
@@ -237,7 +237,7 @@
     '#__jsh .jb{flex:1;display:flex;min-height:0}#__jsh .jl{flex:1.35;display:flex;flex-direction:column;border-right:1px solid #eee;min-width:0}#__jsh .jr{flex:1;display:flex;flex-direction:column;min-width:0}' +
     '#__jsh .sec{padding:6px 10px;border-bottom:1px solid #f0f0f0}#__jsh input[type=text]{border:1px solid #ccc;border-radius:3px;padding:3px 5px;font:inherit;box-sizing:border-box}' +
     '#__jsh input.bad{border-color:#d33;background:#fff0f0}#__jsh td input.fl{color:#d33!important;font-weight:bold;border-color:#e88;background:#fff0f0}#__jsh button,#__jsh .jb button{font-family:"Malgun Gothic","맑은 고딕",sans-serif!important;font-weight:600!important;font-size:13px!important;cursor:pointer;border:1px solid #b9b9b9!important;background:#fff!important;color:#222!important;border-radius:4px;padding:4px 10px!important;opacity:1!important;text-shadow:none!important;box-shadow:none!important;height:auto!important;line-height:1.4!important}#__jsh button:hover{background:#f2f2f2!important}#__jsh button::before,#__jsh button::after{content:none!important;display:none!important}' +
-    '#__jsh button.pri{background:#e8616b!important;border-color:#e8616b!important;color:#fff!important;font-weight:bold!important}#__jsh button:disabled{opacity:.5!important;cursor:default}' +
+    '#__jsh button.pri{background:#DCEBF9!important;border-color:#B5D4F4!important;color:#185FA5!important;font-weight:bold!important}#__jsh button:disabled{opacity:.5!important;cursor:default}' +
     '#__jsh .tw{flex:1;overflow:auto}#__jsh table{border-collapse:collapse;width:100%}#__jsh th{position:sticky;top:0;background:#fafafa;font-weight:normal;color:#666;border-bottom:1px solid #ddd;padding:4px;text-align:left;z-index:1}' +
     '#__jsh td{border-bottom:1px solid #f2f2f2;padding:2px 4px}#__jsh tr.f td{background:#fff6e5}#__jsh tr.ex td{color:#aaa}#__jsh tr.sn td{color:#aaa}#__jsh tr.sn input[type=text]{color:#999}#__jsh tr.ex input[type=text]{color:#999}#__jsh input[data-c=grade]::placeholder{color:#222!important;-webkit-text-fill-color:#222!important;opacity:1!important}#__jsh tr.ex input[data-c=grade]::placeholder,#__jsh tr.ab input[data-c=grade]::placeholder{color:#999!important;-webkit-text-fill-color:#999!important}#__jsh tr.ab td{background:#ececec;color:#999}#__jsh tr.ab input[type=text]{background:#f6f6f6;color:#666}#__jsh td input{width:100%}' +
     '#__jsh .st{font-size:12px;white-space:nowrap}#__jsh .pv{flex:1;overflow:auto;padding:10px;white-space:pre-wrap;word-break:break-all}' +
@@ -245,15 +245,15 @@
     '#__jsh .ft{padding:8px 10px;border-top:1px solid #eee;display:flex;gap:6px;align-items:center}#__jsh .muted{color:#888;font-size:12px}' +
     '#__jsh .tg{display:grid;grid-template-columns:auto 1fr auto 60px auto 60px;gap:4px 6px;align-items:center}' +
     '#__jsh.ns{width:min(1320px,98vw);height:min(90vh,880px)}#__jsh.ns .jb{flex-direction:column}#__jsh.ns .jl{flex:1.8;border-right:0;border-bottom:3px solid #eee}#__jsh.ns .jr{flex:1;min-height:170px}#__jsh.ns textarea[data-k=edit]{min-height:130px!important}' +
-    '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.3);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#fff;color:#e8616b;font-weight:bold}' +
+    '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(24,95,165,.10);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#fff;color:#185FA5;font-weight:bold;box-shadow:inset 0 -2px 0 #85B7EB}#__jsh.ns{border-color:#F09595}#__jsh.ns .jh{background:#FBE3E3;color:#A32D2D}#__jsh.ns .jh .ttl{color:#A32D2D}#__jsh.ns .tabs{background:rgba(163,45,45,.10)}#__jsh.ns .tabs span.on{color:#A32D2D;box-shadow:inset 0 -2px 0 #F09595}#__jsh.ns button.pri{background:#FBE3E3!important;border-color:#F7C1C1!important;color:#A32D2D!important}#__jsh.ns .chip.on{background:#FBE3E3;color:#A32D2D;border-color:#F7C1C1}' +
     '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:62px;text-align:center;padding:2px 20px 2px 4px}#__jsh .nt input.sc::placeholder{color:#c8c8c8;opacity:1}#__jsh .nt input.sc.off{background:#dcdcdc;border-color:#d0d0d0;color:#999;cursor:not-allowed}#__jsh .nt .scw{position:relative;display:inline-block}#__jsh .nt .mx{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;color:#b5b5b5;font-style:normal;pointer-events:none}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
     '#__jsh .cjp{cursor:pointer;margin-left:3px}#__jsh .cjp:hover{filter:brightness(.8)}#__jsh .ns0{color:#d33;font-size:11px;margin-left:3px}' +
-    '#__jsh .chip{display:inline-block;padding:0 10px;border:1px solid #ccc;border-radius:10px;cursor:pointer;margin-right:3px}#__jsh .chip.on{background:#e8616b;color:#fff;border-color:#e8616b}';
+    '#__jsh .chip{display:inline-block;padding:0 10px;border:1px solid #ccc;border-radius:10px;cursor:pointer;margin-right:3px}#__jsh .chip.on{background:#DCEBF9;color:#185FA5;border-color:#B5D4F4}';
   var styleEl = document.createElement('style'); styleEl.textContent = css; document.head.appendChild(styleEl);
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><span class="ttl"><span class="smi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32"><circle class="el" cx="9.5" cy="9.5" r="4.6" fill="#0071bc"/><circle class="er" cx="22.5" cy="9.5" r="4.6" fill="#f7a21b"/><path d="M4.2 18 Q16 33 27.8 18" fill="none" stroke="#e8175d" stroke-width="5.4" stroke-linecap="round"/></svg></span><b>단어시험·과제 문자</b></span><span style="font-size:11px;opacity:.85">' + VER + '</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><span class="ttl"><span class="smi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32"><circle class="el" cx="9.5" cy="9.5" r="4.6" fill="#0071bc"/><circle class="er" cx="22.5" cy="9.5" r="4.6" fill="#f7a21b"/><path d="M4.2 18 Q16 33 27.8 18" fill="none" stroke="#e8175d" stroke-width="5.4" stroke-linecap="round"/></svg></span><b>과제·성취도 문자도우미</b></span><span style="font-size:11px;opacity:.85">' + VER + '</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -1175,7 +1175,7 @@
     $('gen').style.display = ns ? 'none' : 'flex'; $('nsp').style.display = ns ? 'flex' : 'none';
     $('genChk').style.display = ns ? 'none' : 'inline-flex'; $('nsChk').style.display = ns ? 'inline-flex' : 'none';
     $('genHelp').style.display = ns ? 'none' : ''; $('nsHelp').style.display = ns ? '' : 'none';
-    $('head').querySelector('b').textContent = ns ? '내신 과제·성취도 문자' : '단어시험·과제 문자';
+    $('head').querySelector('b').textContent = ns ? '내신 과제·성취도 문자도우미' : '과제·성취도 문자도우미';
     rows = ns ? nrows : grows; focusIdx = rows.length ? 0 : -1;
     if (ns) { if (!sheetTried) { sheetTried = true; applySheet(); } loadSheet(); }
     rightMode = 'one'; renderTable(); refresh();
