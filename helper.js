@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.18a';
+  var VER = 'v12.18b';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -224,7 +224,7 @@
     return !v || String(v.psRadio) === '1';
   }
 
-  var css = '#__jsh{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(1120px,97vw);height:min(86vh,800px);z-index:2147483000;background:#fff;border:2px solid #85B7EB;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.3);font:13px/1.45 "Malgun Gothic",sans-serif;color:#222;display:flex;flex-direction:column}' +
+  var css = '#__jsh{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(1120px,97vw);height:min(86vh,800px);z-index:2147483000;background:#fff;border:4px solid #85B7EB;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.3);font:13px/1.45 "Malgun Gothic",sans-serif;color:#222;display:flex;flex-direction:column}' +
     '#__jsh.min{height:auto;width:360px}#__jsh.min .jb{display:none}' +
     '#__jsh .jh{background:#DCEBF9;color:#185FA5;user-select:none;-webkit-user-select:none;caret-color:transparent;padding:6px 10px;display:flex;align-items:center;gap:10px;cursor:move;border-radius:5px 5px 0 0}' +
     '#__jsh .jh .ttl{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#185FA5;border-radius:6px;padding:2px 10px 2px 7px;flex:none}#__jsh .jh .smi{display:inline-flex;align-items:center}' +
