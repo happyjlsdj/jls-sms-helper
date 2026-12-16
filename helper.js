@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.18';
+  var VER = 'v12.18a';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -253,7 +253,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><span class="ttl"><span class="smi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32"><circle class="el" cx="9.5" cy="9.5" r="4.6" fill="#0071bc"/><circle class="er" cx="22.5" cy="9.5" r="4.6" fill="#f7a21b"/><path d="M4.2 18 Q16 33 27.8 18" fill="none" stroke="#e8175d" stroke-width="5.4" stroke-linecap="round"/></svg></span><b>과제·성취도 문자도우미</b></span><span style="font-size:11px;opacity:.85">' + VER + '</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><span class="ttl"><span class="smi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32"><circle class="el" cx="9.5" cy="9.5" r="4.6" fill="#0071bc"/><circle class="er" cx="22.5" cy="9.5" r="4.6" fill="#f7a21b"/><path d="M4.2 18 Q16 33 27.8 18" fill="none" stroke="#e8175d" stroke-width="5.4" stroke-linecap="round"/></svg></span><b>정규 과제·성취도 문자도우미</b></span><span style="font-size:11px;opacity:.85">' + VER + '</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
@@ -1175,7 +1175,7 @@
     $('gen').style.display = ns ? 'none' : 'flex'; $('nsp').style.display = ns ? 'flex' : 'none';
     $('genChk').style.display = ns ? 'none' : 'inline-flex'; $('nsChk').style.display = ns ? 'inline-flex' : 'none';
     $('genHelp').style.display = ns ? 'none' : ''; $('nsHelp').style.display = ns ? '' : 'none';
-    $('head').querySelector('b').textContent = ns ? '내신 과제·성취도 문자도우미' : '과제·성취도 문자도우미';
+    $('head').querySelector('b').textContent = ns ? '내신 과제·성취도 문자도우미' : '정규 과제·성취도 문자도우미';
     rows = ns ? nrows : grows; focusIdx = rows.length ? 0 : -1;
     if (ns) { if (!sheetTried) { sheetTried = true; applySheet(); } loadSheet(); }
     rightMode = 'one'; renderTable(); refresh();
