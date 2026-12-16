@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.15d';
+  var VER = 'v12.16';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -227,6 +227,12 @@
   var css = '#__jsh{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(1120px,97vw);height:min(86vh,800px);z-index:2147483000;background:#fff;border:2px solid #e8616b;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.3);font:13px/1.45 "Malgun Gothic",sans-serif;color:#222;display:flex;flex-direction:column}' +
     '#__jsh.min{height:auto;width:360px}#__jsh.min .jb{display:none}' +
     '#__jsh .jh{background:#e8616b;color:#fff;padding:6px 10px;display:flex;align-items:center;gap:10px;cursor:move;border-radius:5px 5px 0 0}' +
+    '#__jsh .jh .smi{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fff;flex:none;margin-right:-4px}' +
+    '#__jsh .jh .smi svg{transform-origin:50% 60%;animation:jsh-wig 3.2s ease-in-out 1s infinite}' +
+    '#__jsh .jh .smi .el,#__jsh .jh .smi .er{transform-box:fill-box;transform-origin:center;animation:jsh-blk 3.2s ease-in-out 1s infinite}' +
+    '@keyframes jsh-wig{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-10deg)}86%{transform:rotate(8deg)}93%{transform:rotate(-3deg)}}' +
+    '@keyframes jsh-blk{0%,44%,52%,100%{transform:scaleY(1)}48%{transform:scaleY(.15)}}' +
+    '@media (prefers-reduced-motion:reduce){#__jsh .jh .smi svg,#__jsh .jh .smi svg *{animation:none}}' +
     '#__jsh .jh b{font-size:14px}#__jsh .jh .sp{flex:1}#__jsh .jh span.x{cursor:pointer;padding:0 4px;font-size:15px}' +
     '#__jsh .jb{flex:1;display:flex;min-height:0}#__jsh .jl{flex:1.35;display:flex;flex-direction:column;border-right:1px solid #eee;min-width:0}#__jsh .jr{flex:1;display:flex;flex-direction:column;min-width:0}' +
     '#__jsh .sec{padding:6px 10px;border-bottom:1px solid #f0f0f0}#__jsh input[type=text]{border:1px solid #ccc;border-radius:3px;padding:3px 5px;font:inherit;box-sizing:border-box}' +
@@ -247,7 +253,7 @@
 
   var box = document.createElement('div'); box.id = '__jsh';
   box.innerHTML =
-    '<div class="jh" data-k="head"><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">' + VER + '</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
+    '<div class="jh" data-k="head"><span class="smi" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32"><circle class="el" cx="9.5" cy="9.5" r="4.6" fill="#0071bc"/><circle class="er" cx="22.5" cy="9.5" r="4.6" fill="#f7a21b"/><path d="M4.2 18 Q16 33 27.8 18" fill="none" stroke="#e8175d" stroke-width="5.4" stroke-linecap="round"/></svg></span><b>단어시험·과제 문자</b><span style="font-size:11px;opacity:.85">' + VER + '</span><span class="tabs"><span data-k="tabG" class="on">일반</span><span data-k="tabN">내신</span></span><span data-k="cls"></span><span data-k="note" style="background:#fff;color:#2e9e44;border-radius:3px;padding:0 6px;font-size:12px"></span><span class="sp"></span>' +
     '<span class="x" data-k="logBtn" title="발송 기록 보기·다운로드">📋 기록</span><span class="x" data-k="tplBtn" title="문구 수정">✎ 문구</span><span class="x" data-k="min" title="접기">—</span><span class="x" data-k="close" title="닫기">✕</span></div>' +
     '<div class="jb">' +
       '<div class="jl">' +
