@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.16a';
+  var VER = 'v12.16b';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -226,7 +226,7 @@
 
   var css = '#__jsh{position:fixed;top:64px;left:50%;transform:translateX(-50%);width:min(1120px,97vw);height:min(86vh,800px);z-index:2147483000;background:#fff;border:2px solid #e8616b;border-radius:8px;box-shadow:0 6px 28px rgba(0,0,0,.3);font:13px/1.45 "Malgun Gothic",sans-serif;color:#222;display:flex;flex-direction:column}' +
     '#__jsh.min{height:auto;width:360px}#__jsh.min .jb{display:none}' +
-    '#__jsh .jh{background:#e8616b;color:#fff;padding:6px 10px;display:flex;align-items:center;gap:10px;cursor:move;border-radius:5px 5px 0 0}' +
+    '#__jsh .jh{background:#fdecee;color:#c9404b;border-bottom:1px solid #f6d3d6;padding:6px 10px;display:flex;align-items:center;gap:10px;cursor:move;border-radius:5px 5px 0 0}' +
     '#__jsh .jh .smi{display:inline-flex;align-items:center;flex:none;margin-right:-4px}' +
     '#__jsh .jh .smi svg{transform-origin:50% 60%;animation:jsh-wig 3.2s ease-in-out 1s infinite}' +
     '#__jsh .jh .smi .el,#__jsh .jh .smi .er{transform-box:fill-box;transform-origin:center;animation:jsh-blk 3.2s ease-in-out 1s infinite}' +
@@ -245,7 +245,7 @@
     '#__jsh .ft{padding:8px 10px;border-top:1px solid #eee;display:flex;gap:6px;align-items:center}#__jsh .muted{color:#888;font-size:12px}' +
     '#__jsh .tg{display:grid;grid-template-columns:auto 1fr auto 60px auto 60px;gap:4px 6px;align-items:center}' +
     '#__jsh.ns{width:min(1320px,98vw);height:min(90vh,880px)}#__jsh.ns .jb{flex-direction:column}#__jsh.ns .jl{flex:1.8;border-right:0;border-bottom:3px solid #eee}#__jsh.ns .jr{flex:1;min-height:170px}#__jsh.ns textarea[data-k=edit]{min-height:130px!important}' +
-    '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.3);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#fff;color:#e8616b;font-weight:bold}' +
+    '#__jsh .tabs{display:inline-flex;gap:2px;background:rgba(232,97,107,.14);border-radius:4px;padding:2px}#__jsh .tabs span{padding:0 12px;border-radius:3px;cursor:pointer}#__jsh .tabs span.on{background:#e8616b;color:#fff;font-weight:bold}' +
     '#__jsh .nt td{padding:1px 3px}#__jsh .nt td.u{font-weight:bold;white-space:nowrap}#__jsh .nt input.sc{width:62px;text-align:center;padding:2px 20px 2px 4px}#__jsh .nt input.sc::placeholder{color:#c8c8c8;opacity:1}#__jsh .nt input.sc.off{background:#dcdcdc;border-color:#d0d0d0;color:#999;cursor:not-allowed}#__jsh .nt .scw{position:relative;display:inline-block}#__jsh .nt .mx{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;color:#b5b5b5;font-style:normal;pointer-events:none}#__jsh .nt tr.top td{border-top:1px solid #bbb}#__jsh .nt tr.f td{background:#fff}#__jsh .nt tr.f td.cb,#__jsh .nt tr.f td.nm{background:#5b6abf;color:#fff;font-weight:bold}#__jsh .nt select{font:inherit;max-width:120px;padding:1px}#__jsh .nt .pb{font-size:11px;color:#555}#__jsh .nt .ic{cursor:pointer;padding:0 3px;color:#aaa}#__jsh .nt .ic:hover{color:#d33}#__jsh .nt .ad{cursor:pointer;color:#2a6fd6;padding:0 3px}' +
     '#__jsh .cjp{cursor:pointer;margin-left:3px}#__jsh .cjp:hover{filter:brightness(.8)}#__jsh .ns0{color:#d33;font-size:11px;margin-left:3px}' +
     '#__jsh .chip{display:inline-block;padding:0 10px;border:1px solid #ccc;border-radius:10px;cursor:pointer;margin-right:3px}#__jsh .chip.on{background:#e8616b;color:#fff;border-color:#e8616b}';
