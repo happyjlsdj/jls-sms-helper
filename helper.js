@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.18g';
+  var VER = 'v12.18h';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -29,27 +29,27 @@
   var getSmsTa = function () { return Q('textarea[itemId=msg002_01_smsMsg]'); };
   if (MODE === 'ims' && (!getGrid() || !getSmsTa())) { alert('iMS에서는 문자메시지 > [보내기] 화면을 연 다음 실행해 주세요.'); return; }
   if (MODE === 'imst' && !window.common_ajax) { alert('iMS Teacher 화면이 다 열린 다음 다시 실행해 주세요.'); return; }
-  /* 사용 지점 제한: 동작어학CHESS관(10006514)·동작어학ACE관(10006516)만.
-     iMS: 위쪽 지점 선택 칸(combobox itemId=dept)의 지점 목록, iMS Teacher: 선생님 선택 칸(#select_teacher) 값 '지점번호|선생님번호|…' */
-  var DEPT_OK = ['10006514', '10006516'];
+  /* 사용 지점 제한: 지점 이름에 '동작'이 들어 있는 지점만 (예: 동작어학CHESS관, 동작어학ACE관).
+     iMS: 위쪽 지점 선택 칸(combobox itemId=dept)의 지점 이름(deptNm) 목록,
+     iMS Teacher: 선생님 선택 칸(#select_teacher)의 글자 '동작어학ACE관 Alice', 없으면 지점 선택 칸(#select_branch) */
   var myDepts = (function () {
     var out = [];
     try {
       if (MODE === 'ims') {
         var dc = Q('combobox[itemId=dept]');
-        if (dc) { dc.getStore().getRange().forEach(function (r) { out.push(String(r.get('deptSeq'))); }); if (dc.getValue()) { out.push(String(dc.getValue())); } }
+        if (dc) { dc.getStore().getRange().forEach(function (r) { out.push(String(r.get('deptNm') || '')); }); }
       } else {
         var st = document.getElementById('select_teacher'), me = String(window.param_sel_emp_seq || ''), all = [], mine = [];
-        if (st) { Array.prototype.forEach.call(st.options, function (o) { if (!o.value) { return; } var p = o.value.split('|'); all.push(p[0]); if (me && p[1] === me) { mine.push(p[0]); } }); }
+        if (st) { Array.prototype.forEach.call(st.options, function (o) { if (!o.value) { return; } all.push(o.text); if (me && o.value.split('|')[1] === me) { mine.push(o.text); } }); }
         out = mine.length ? mine : all;
         var sb = document.getElementById('select_branch');
-        if (!out.length && sb) { Array.prototype.forEach.call(sb.options, function (o) { var d = o.value.split('|')[0]; if (d) { out.push(d); } }); }
+        if (!out.length && sb) { Array.prototype.forEach.call(sb.options, function (o) { if (o.value) { out.push(o.text); } }); }
       }
     } catch (e) {}
     return out;
   })();
   if (!myDepts.length) { alert('문자도우미: 지점을 확인하지 못했어요. 화면이 다 열린 다음 다시 실행해 주세요.'); return; }
-  if (myDepts.some(function (d) { return DEPT_OK.indexOf(d) < 0; })) { alert('문자도우미는 동작어학CHESS관·동작어학ACE관에서만 사용할 수 있어요.'); return; }
+  if (myDepts.some(function (d) { return d.indexOf('동작') < 0; })) { alert('문자도우미는 동작 지점에서만 사용할 수 있어요.'); return; }
 
   var DEF = {
     A: '[JLS_①] ⓐ ② 과제 및 성취도 결과입니다.\n\n[과제] : 오늘 모든 과제가 완벽하게 완료되어 과제점수 A++입니다. 칭찬 듬~뿍 해주세요^^\n\n[③] : [점수: ④점]/[평균: ⑤점]/[만점: ⑥점]\n[⑦] : [점수: ⑧점]/[평균: ⑨점]/[만점: ⑩점]\n\n모두 통과입니다! 많이 칭찬해주세요^^',
