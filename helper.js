@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.18k';
+  var VER = 'v12.18l';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -23,7 +23,13 @@
   var MODE = location.origin === IMS ? 'ims' : (location.origin === IMST ? 'imst' : '');
   if (!MODE) { alert('iMS Teacher(반출석 등) 또는 iMS 문자메시지 화면에서 실행해 주세요.'); return; }
 
-  var Q = function (s) { return (window.Ext && Ext.ComponentQuery) ? Ext.ComponentQuery.query(s)[0] : null; };
+  /* 같은 화면이 여러 번 열려 있으면(문자 보내기 탭을 두 번 연 경우 등) 지금 보이는 것을 고릅니다. */
+  var Q = function (s) {
+    if (!(window.Ext && Ext.ComponentQuery)) { return null; }
+    var a = Ext.ComponentQuery.query(s);
+    for (var i = 0; i < a.length; i++) { try { if (!a[i].isDestroyed && a[i].isVisible && a[i].isVisible(true)) { return a[i]; } } catch (e) {} }
+    return a[a.length - 1] || null;
+  };
   var getGrid = function () { return Q('grid[itemId=msg002_01_grid]'); };
   var getCtrl = function () { var g = getGrid(); return g && g.lookupController(); };
   var getSmsTa = function () { return Q('textarea[itemId=msg002_01_smsMsg]'); };
@@ -875,6 +881,7 @@
         }
       } catch (e) {}
     }
+    if (!sn.getValue() && sn.getRawValue()) { try { var byLabel = sn.findRecordByDisplay(sn.getRawValue()); if (byLabel) { sn.setValue(byLabel.get(sn.valueField)); } } catch (e) {} }
     if (!sn.getValue()) { alert('발신자번호가 선택되지 않았습니다. iMS 문자 화면의 발신자번호 칸에서 학원 번호(02-…)를 골라 주세요.'); return; }
     if (isMobile(sn.getValue()) && !confirm('학원 번호를 찾지 못해 휴대폰 번호(' + sn.getRawValue() + ')로 보내집니다. 계속할까요?')) { return; }
     var reserv = v.down('#msg002_01_reservation').getValue();
