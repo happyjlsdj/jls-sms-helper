@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.18i';
+  var VER = 'v12.18j';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -852,7 +852,14 @@
   function sendAll(targets) {
     var c = getCtrl(), v = c.getView(), grid = getGrid(), st = grid.getStore(), ta = getSmsTa();
     if (v.down('#msg002_01_selectAd').getValue()) { alert('[광고문자선택]이 켜져 있습니다. 끄고 다시 시도해 주세요.'); return; }
-    if (!v.down('#msg002_01_cb_senderNumber').getValue()) { alert('발신자번호가 선택되지 않았습니다.'); return; }
+    /* 발신자번호는 항상 학원 번호(휴대폰 010… 이 아닌 번호)로 고릅니다. */
+    var sn = v.down('#msg002_01_cb_senderNumber');
+    try {
+      var acad = sn.getStore().getRange().filter(function (r) { return !/^01\d/.test(String(r.get(sn.valueField) || '').replace(/\D/g, '')); })[0];
+      if (acad && sn.getValue() !== acad.get(sn.valueField)) { sn.setValue(acad.get(sn.valueField)); }
+    } catch (e) {}
+    if (!sn.getValue()) { alert('발신자번호가 선택되지 않았습니다. iMS 문자 화면에서 학원 번호를 골라 주세요.'); return; }
+    if (/^01\d/.test(String(sn.getValue()).replace(/\D/g, '')) && !confirm('학원 번호를 찾지 못해 휴대폰 번호(' + sn.getRawValue() + ')로 보내집니다. 계속할까요?')) { return; }
     var reserv = v.down('#msg002_01_reservation').getValue();
     if (reserv && !c.checkReservation()) { return; }
     var parent = isParentMode();
