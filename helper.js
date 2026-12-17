@@ -9,7 +9,7 @@
    - [내신] 탭: 구글 시트(만점표·학교표)를 읽어 학생마다 시험범위 단원별 점수를 입력하고 내신 문구로 문자를 만듭니다. 저장 공간(jlsNs:)은 일반 탭과 따로입니다.
    주의: 북마클릿으로 변환되므로 한 줄 주석은 쓰지 않습니다. */
 (function () {
-  var VER = 'v12.18j';
+  var VER = 'v12.18k';
   if (window.__smsHelper) {
     var old = window.__smsHelper;
     if (old.ver === VER || old.busy && old.busy()) { old.show(); return; }
@@ -849,17 +849,34 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  function sendAll(targets) {
+  function sendAll(targets, retried) {
     var c = getCtrl(), v = c.getView(), grid = getGrid(), st = grid.getStore(), ta = getSmsTa();
     if (v.down('#msg002_01_selectAd').getValue()) { alert('[광고문자선택]이 켜져 있습니다. 끄고 다시 시도해 주세요.'); return; }
-    /* 발신자번호는 항상 학원 번호(휴대폰 010… 이 아닌 번호)로 고릅니다. */
+    /* 발신자번호는 항상 학원 번호(휴대폰 010… 이 아닌 번호)로 고릅니다.
+       iMS는 화면을 열 때 지점 번호(#msg002_01_deptSeq)로 발신자번호 목록을 따로 불러오고, 설정에 따라 아무 번호도 골라 두지 않습니다.
+       목록이 비어 있으면 지점 번호로 목록을 다시 불러온 뒤 한 번 더 시도합니다. */
     var sn = v.down('#msg002_01_cb_senderNumber');
+    var isMobile = function (x) { return /^01\d/.test(String(x || '').replace(/\D/g, '')); };
+    var acad = null;
     try {
-      var acad = sn.getStore().getRange().filter(function (r) { return !/^01\d/.test(String(r.get(sn.valueField) || '').replace(/\D/g, '')); })[0];
+      var ds = sn.getStore(), recs = ds.getRange();
+      if (!recs.length && ds.getData().getSource && ds.getData().getSource()) { recs = ds.getData().getSource().getRange(); }
+      acad = recs.filter(function (r) { var d = r.get(sn.valueField); return d && !isMobile(d); })[0] || null;
       if (acad && sn.getValue() !== acad.get(sn.valueField)) { sn.setValue(acad.get(sn.valueField)); }
     } catch (e) {}
-    if (!sn.getValue()) { alert('발신자번호가 선택되지 않았습니다. iMS 문자 화면에서 학원 번호를 골라 주세요.'); return; }
-    if (/^01\d/.test(String(sn.getValue()).replace(/\D/g, '')) && !confirm('학원 번호를 찾지 못해 휴대폰 번호(' + sn.getRawValue() + ')로 보내집니다. 계속할까요?')) { return; }
+    if (!acad && !retried) {
+      try {
+        var dsq = v.down('#msg002_01_deptSeq'), dept = dsq ? dsq.getValue() : null;
+        if (!dept || String(dept) === '-1') { var hd = Q('combobox[itemId=dept]'); dept = hd ? hd.getValue() : null; if (dsq && dept) { dsq.setValue(dept); } }
+        if (dept) {
+          sn.getStore().clearFilter();
+          sn.getStore().load({ params: { deptSeq: dept }, callback: function () { setTimeout(function () { sendAll(targets, true); }, 400); } });
+          return;
+        }
+      } catch (e) {}
+    }
+    if (!sn.getValue()) { alert('발신자번호가 선택되지 않았습니다. iMS 문자 화면의 발신자번호 칸에서 학원 번호(02-…)를 골라 주세요.'); return; }
+    if (isMobile(sn.getValue()) && !confirm('학원 번호를 찾지 못해 휴대폰 번호(' + sn.getRawValue() + ')로 보내집니다. 계속할까요?')) { return; }
     var reserv = v.down('#msg002_01_reservation').getValue();
     if (reserv && !c.checkReservation()) { return; }
     var parent = isParentMode();
